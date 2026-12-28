@@ -19,7 +19,9 @@ if (!(await p.$('.chip[aria-label="Genre Aventure"][aria-pressed=true]')) || (aw
 await p.tapText('Genre', '.chip'); await wait(200); await p.goBack(); await wait(200); // un écran ouvert par-dessus se referme seul
 await p.goBack(); await wait(400); await onTitle('retour Android');
 await p.tapText('Explorer : Aventure', '.tags button'); await wait(300); await p.tapText('Retour à Inception', '.from-title'); await wait(400); await onTitle('retour écran');
-await p.tapText('Vu', '.acts button'); await p.tapText("J'ai adoré", '.rate button'); await wait(150); await shot('6-coche'); await p.evaluate(() => { document.querySelector('.title').scrollTop = 780; }); await wait(200); await shot('6-fiche-bas');
+const at = () => p.$eval('.mine .head', (e) => Math.round(e.getBoundingClientRect().y)), y0 = await at();
+await p.evaluate(() => document.querySelector('.acts button').click()); await p.waitForSelector('.mine .rate'); await shot('6-avis'); await p.evaluate(() => [...document.querySelectorAll('.rate button')][2].click()); await wait(200); await shot('6-coche');
+if ((await at()) !== y0) throw new Error("l'avis a bougé"); await p.evaluate(() => document.querySelector('.mine .head').click()); await wait(200); if (await p.$('.mine .rate') || !(await p.$('.head .verdict')) || (await at()) !== y0) throw new Error('avis replié'); await shot('6-replie'); await p.evaluate(() => { document.querySelector('.title').scrollTop = 780; }); await wait(200); await shot('6-fiche-bas');
 await p.tapText('Recommander'); await p.tapText('Jade', '.pick button'); await wait(200); await shot('7-reco'); await p.tapText('Envoyer'); await p.see('Envoyé'); await p.tapText('Terminé');
 await p.goBack(); await p.goBack(); await wait(200);
 await p.tapText('Recos', 'nav button'); await wait(300); await shot('8-recos');

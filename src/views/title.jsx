@@ -1,9 +1,9 @@
-import { useRef, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import { cat, me, myLib, libs, others, members, setEntry, sendReco, open, back, replaceTop, who } from '../lib/store.js';
 import { availability, brandStyle, openUrl } from '../lib/providers.js';
 import { exploreGenre } from './tabs.jsx';
 import { norm, sameRole } from '../lib/voices.js';
-import { Icon, Toggle, Face, Cover, Tile, Logo, Public, RateInput, Verdict, Avatar, useLoad, today } from '../ui.jsx';
+import { Icon, Toggle, Face, Cover, Tile, Logo, Public, RateInput, Verdict, mark, Avatar, useLoad, today } from '../ui.jsx';
 
 function Platforms({ d }) {
   const a = availability(d.prov, me.value?.plat, d.out);
@@ -88,10 +88,9 @@ function Saga({ d }) {
   return rest?.length > 0 && <section><h2>{d.saga.n}</h2><div class="rail">{rest.map((r) => <Tile key={r.k} t={r} mark={false} onClick={() => open({ v: 'title', t: r })} />)}</div></section>;
 }
 
-function Actions({ t }) {
-  const e = myLib.value[t.k], film = t.k[0] === 'm';
-  const set = (s) => { navigator.vibrate?.(15); setEntry(t, e?.s === s ? null : { s, d: s === 'seen' ? e?.d ?? today() : null }); };
-  const on = (s) => e?.s === s;
+function Actions({ t, onSeen }) {
+  const e = myLib.value[t.k], film = t.k[0] === 'm', on = (s) => e?.s === s;
+  const set = (s) => { if (s === 'seen' && !on('seen')) onSeen(); mark(t, s); };
   return (
     <div class="acts">
       <button aria-pressed={on('seen')} onClick={() => set('seen')}><Toggle n="oeil" on={on('seen')} />Vu</button>
@@ -101,15 +100,15 @@ function Actions({ t }) {
     </div>
   );
 }
-function Review({ t }) {
+/** Mon avis : s'ouvre sur place et ne bouge plus. Donner un avis marque le titre comme vu. */
+function Review({ t, open: shown, onToggle }) {
   const e = myLib.value[t.k];
-  const [note, setNote] = useState(e?.n ?? '');
-  return e && e.s !== 'todo' && (
-    <section class="mine"><h2>Ton avis</h2>
-      <RateInput r={e.r ?? 0} onRate={(r) => setEntry(t, { r })} />
-      <label class="field"><textarea id="avis" rows="2" maxLength={400} value={note} aria-label="Ton avis" placeholder="Un mot pour le groupe" onInput={(x) => setNote(x.target.value)} onBlur={() => note !== (e.n ?? '') && setEntry(t, { n: note.trim() })} /></label>
-      {e.s === 'seen' && <label class="field line">Vu le<input id="vu-le" type="date" max={today()} value={e.d ?? ''} onChange={(x) => setEntry(t, { d: x.target.value || null })} /></label>}
-    </section>
+  const rate = (r) => setEntry(t, !e || e.s === 'todo' ? { s: 'seen', d: today(), r } : { r });
+  return (
+    <div class="mine">
+      <button class="head" aria-expanded={shown} onClick={onToggle}>Mon avis{!shown && e?.r > 0 && <Verdict r={e.r} mine />}<Icon n="bas" s={20} /></button>
+      {shown && <RateInput r={e?.r ?? 0} onRate={rate} />}
+    </div>
   );
 }
 
@@ -136,7 +135,7 @@ function Circle({ t }) {
   const rows = others.value.map((m) => [m, libs.value[m.id]?.[t.k]]).filter(([, e]) => e);
   return rows.length > 0 && (
     <section><h2>Le groupe</h2><ul class="people">{rows.map(([m, e]) => (
-      <li key={m.id}><Avatar m={m} /><div><b>{m.name}</b>{e.s === 'todo' ? <span>veut le voir</span> : e.r ? <Verdict r={e.r} /> : <span>{e.s === 'seen' ? "l'a vu" : 'regarde en ce moment'}</span>}{e.n && <p>{e.n}</p>}</div></li>
+      <li key={m.id}><Avatar m={m} /><div><b>{m.name}</b>{e.s === 'todo' ? <span>veut le voir</span> : e.r ? <Verdict r={e.r} /> : <span>{e.s === 'seen' ? "l'a vu" : 'regarde en ce moment'}</span>}</div></li>
     ))}</ul></section>
   );
 }
@@ -146,11 +145,10 @@ export function TitleView({ t }) {
   const x = d ?? t;
   const len = d?.min ? (d.min > 59 ? `${Math.floor(d.min / 60)} h ${String(d.min % 60).padStart(2, '0')}` : `${d.min} min`) : d?.seasons ? `${d.seasons} saison${d.seasons > 1 ? 's' : ''}` : null;
   const same = (d?.recs ?? []).filter((r) => (myLib.value[r.k]?.s ?? 'todo') === 'todo'); // rien de déjà vu
-  const box = useRef(), more = useRef();
-  const e = myLib.value[t.k];
+  const [review, setReview] = useState(false);
   return (
     <div class="film">
-      <article class="screen title" ref={box}>
+      <article class="screen title">
         <header class="float"><button onClick={back} aria-label="Fermer"><Icon n="croix" s={20} /></button></header>
         <div class="first">
           <Art d={d} t={t} err={err} />
@@ -159,16 +157,14 @@ export function TitleView({ t }) {
           {len && <p class="len">{len}</p>}
           {d?.vote && <Public v={d.vote} />}
           {d?.genres.length > 0 && <ul class="tags">{d.genres.slice(0, 3).map((g, i) => <li key={g}><button aria-label={`Explorer : ${g}`} onClick={() => exploreGenre(x, g, d.g[i])}>{g}</button></li>)}</ul>}
-          <Actions t={x} />
-          {e?.s === 'seen' && !e.r && <RateInput r={0} onRate={(r) => setEntry(x, { r })} />}
-          <button class="down" onClick={() => more.current.scrollIntoView({ behavior: 'smooth' })} aria-label="Voir la fiche complète"><Icon n="bas" /></button>
+          <Actions t={x} onSeen={() => setReview(true)} />
+          <Review t={x} open={review} onToggle={() => setReview(!review)} />
         </div>
-        <div class="rest" ref={more}>
+        <div class="rest">
       {err && <div class="empty"><h2>Hors ligne</h2><button class="ghost" onClick={retry}>Réessayer</button></div>}
       {d && <>
         {d.ov && <section><h2>Synopsis</h2><p>{d.ov}</p></section>}
         <Platforms d={d} />
-        <Review key={t.k} t={x} />
         <Circle t={t} />
         <Cast d={d} />
         <Facts d={d} />

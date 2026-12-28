@@ -53,7 +53,7 @@ export const RateInput = ({ r, onRate }) => (
   </div>
 );
 /** L'avis de quelqu'un d'autre : « a adoré ». */
-export const Verdict = ({ r }) => { const v = LEVELS[level(r) - 1]; return <span class="verdict"><Toggle n={v.icon} on s={15} />{v.other}</span>; };
+export const Verdict = ({ r, mine }) => { const v = LEVELS[level(r) - 1]; return <span class="verdict"><Toggle n={v.icon} on s={15} />{mine ? v.me : v.other}</span>; };
 
 export const Avatar = ({ m, s = 36 }) => <span class={`avatar c${m.color % 6}`} style={`width:${s}px;height:${s}px;font-size:${s * 0.45}px`} aria-hidden="true">{AVATARS[m.av] ? <svg viewBox="0 0 48 48" width="100%" height="100%">{AVATARS[m.av][1]}</svg> : (m.name[0] ?? '?').toUpperCase()}</span>;
 
@@ -70,20 +70,21 @@ export function Cover({ t, w = 342, eager }) {
   );
 }
 export const kind = (t) => (t.k[0] === 'm' ? 'Film' : 'Série');
+/** Coche ou décoche vu / en cours / à voir. Si le titre était déjà classé, on peut annuler : un avis peut être en jeu. */
+export function mark(t, s) {
+  navigator.vibrate?.(15);
+  const e = myLib.value[t.k], off = e?.s === s;
+  setEntry(t, off ? null : { s, d: s === 'seen' ? e?.d ?? today() : null });
+  if (e) say(off ? 'Retiré' : { seen: 'Dans tes vus', doing: 'En cours', todo: 'Dans À voir' }[s], () => setEntry(t, e));
+}
 /** Carte des listes : l'affiche, les plateformes en haut à droite, œil = vu, carte avec un plus = à voir. Ni nom ni note. */
-export function Tile({ t, onClick, mark = true, logos = true }) {
-  const e = myLib.value[t.k];
-  const set = (s) => {
-    navigator.vibrate?.(15);
-    const off = e?.s === s;
-    setEntry(t, off ? null : { s, d: s === 'seen' ? e?.d ?? today() : null });
-    if (e) say(off ? 'Retiré' : s === 'seen' ? 'Dans tes vus' : 'Dans À voir', () => setEntry(t, e)); // une note peut être en jeu
-  };
+export function Tile({ t, onClick, mark: marks = true, logos = true }) {
+  const e = myLib.value[t.k], set = (s) => mark(t, s);
   return (
     <div class="tile">
       <button class="open" aria-label={label(t)} onClick={onClick}><Cover t={t} /></button>
       {logos && <Logos t={t} max={2} />}
-      {mark && <div class="marks">
+      {marks && <div class="marks">
         <button aria-label={`Vu : ${t.ti}`} aria-pressed={e?.s === 'seen'} onClick={() => set('seen')}><Toggle n="oeil" on={e?.s === 'seen'} s={21} /></button>
         <button aria-label={`À voir : ${t.ti}`} aria-pressed={e?.s === 'todo'} onClick={() => set('todo')}><Toggle n="carteplus" on={e?.s === 'todo'} s={21} /></button>
       </div>}
