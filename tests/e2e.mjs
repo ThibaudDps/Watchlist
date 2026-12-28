@@ -59,13 +59,17 @@ await A.tapText('Groupe et profil'); await A.tapText('Netflix'); await A.tapText
 await A.tapText('Explorer', 'nav button'); await A.see('Nouveautés'); await A.tapText('Voir plus'); await A.tapText('Film 0', '.open'); await A.see('Paul Voix'); await A.tapText('Détails'); await A.see('12 février 2020'); await A.see('12 ans et plus'); await A.see('Corée du Sud'); await A.see('Compo'); await A.see('Saga Test'); await A.see('ton abo'); await A.see('Regarder sur Netflix'); assert.match(await A.$eval('.watch a.big', (a) => a.href), /netflix\.com/); assert.equal(await A.$eval('.watch a.ghost', (a) => a.href), 'https://www.youtube.com/watch?v=abc'); await A.see('AlloCiné'); await A.see('Anne Doublure');
 await A.tapText('Jean Test', '.cast button'); await A.waitForSelector('.who'); await A.see('Derrière la caméra'); assert.equal((await A.$$('.layer:not([inert]) .tile .open')).length, 3); await A.tapText('Derrière la caméra'); await A.waitForSelector('.layer:not([inert]) [aria-label^="Film 4"]'); await A.goBack(); await wait(200); await A.see('Paul Voix');
 step('fiche : voix, dates, équipe, saga, plateforme, liens');
-await A.tapText('Recommander'); await A.tapText('Bea', '.pick button'); await A.type('#mot', 'Fonce'); await A.tapText('Envoyer'); await A.tapText('Terminé'); await A.goBack();
+await A.tapText('Recommander'); await A.tapText('Bea', '.pick button'); await A.type('#mot', 'Fonce'); await A.tapText('Envoyer', '.big'); await A.see('Reco envoyée à Bea'); await A.goBack();
 await B.waitForSelector('nav i'); await B.tapText('Recos'); await B.see('Fonce'); await B.tapText('À voir : Film 0', '.reco button'); await wait(300);
 await A.tapText('Recos', 'nav button'); await A.tapText('Envoyées'); await A.see('veut le voir');
 // Ouverte par Bea : la supprimer côté envoi la laisse chez elle. Pas ouverte : elle disparaît des deux côtés, et « Annuler » la rend.
 await B.tapText('Film 0', '.reco .open'); await wait(300); await B.goBack(); await wait(200);
 await A.tapText('Supprimer la reco', '.drop'); await A.see('Rien envoyé'); await wait(400); assert.ok(await B.$('.reco'), 'reco ouverte perdue'); await A.tapText('Annuler', '.toast button'); await A.waitForSelector('.reco');
-await A.tapText('Explorer', 'nav button'); await A.tapText('Film 2', '.open'); await A.tapText('Recommander'); await A.tapText('Bea', '.pick button'); await A.tapText('Envoyer'); await A.tapText('Terminé'); await A.goBack(); await wait(200);
+await A.tapText('Explorer', 'nav button'); await A.tapText('Film 2', '.open'); await A.tapText('Recommander'); await A.tapText('Bea', '.pick button'); 
+// Par message : fermer la fenêtre de partage n'envoie rien ; partager envoie aussi dans l'appli.
+await A.evaluate(() => { window.asked = []; navigator.share = async (d) => { window.asked.push(d.text); if (window.asked.length === 1) throw new DOMException('', 'AbortError'); }; });
+await A.tapText('Envoyer par message'); await wait(400); assert.ok(await A.$('.send'), 'écran fermé après annulation'); assert.ok(!(await A.$('.toast span')), 'annulation confirmée à tort'); assert.equal((await B.$$('.reco')).length, 1);
+await A.tapText('Envoyer par message'); await A.see('Reco envoyée à Bea'); assert.match(await A.evaluate(() => window.asked[1]), /Ana te recommande « Film 2 »/); await wait(200); assert.ok(!(await A.$('.send'))); await A.goBack(); await wait(200);
 await B.waitForSelector('.reco [aria-label^="Film 2"]'); await A.tapText('Recos', 'nav button'); await A.tapText('Supprimer la reco : Film 2', '.drop'); await B.waitForFunction(() => !document.querySelector('.reco [aria-label^="Film 2"]'), { timeout: 5000 });
 await B.tapText('Supprimer la reco', '.drop'); await B.see('Aucune reco'); await wait(400); assert.equal((await A.$$('.reco')).length, 1, 'reco reçue supprimée aussi chez l’expéditeur'); await B.tapText('Annuler', '.toast button'); await B.waitForSelector('.reco'); step('reco reçue en direct, réaction visible par l’expéditeur');
 

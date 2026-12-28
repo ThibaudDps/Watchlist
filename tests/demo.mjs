@@ -20,7 +20,7 @@ await p.tapText('Genre', '.chip'); await wait(200); await p.goBack(); await wait
 await p.goBack(); await wait(400); await onTitle('retour Android');
 await p.tapText('Explorer : Aventure', '.tags button'); await wait(300); await p.tapText('Retour à Inception', '.from-title'); await wait(400); await onTitle('retour écran');
 await p.tapText('Vu', '.acts button'); await p.tapText('4 sur 5'); await wait(150); await shot('6-coche'); await p.evaluate(() => { document.querySelector('.title').scrollTop = 780; }); await wait(200); await shot('6-fiche-bas');
-await p.tapText('Recommander'); await p.tapText('Jade', '.pick button'); await wait(200); await shot('7-reco'); await p.tapText('Envoyer'); await p.see('Envoyé'); await p.tapText('Terminé');
+await p.tapText('Recommander'); await p.tapText('Jade', '.pick button'); await wait(200); await shot('7-reco'); await p.tapText('Envoyer', '.big'); await p.see('Reco envoyée à Jade'); if (await p.$('.send')) throw new Error('écran resté ouvert');
 await p.goBack(); await p.goBack(); await wait(200);
 await p.tapText('Recos', 'nav button'); await wait(300); await shot('8-recos');
 const n = (await p.$$('.reco')).length; await p.tapText('Supprimer la reco', '.drop'); await wait(200); if ((await p.$$('.reco')).length !== n - 1 || (await p.$('.film'))) throw new Error('reco non supprimée'); await p.tapText('Annuler', '.toast button'); await wait(200); if ((await p.$$('.reco')).length !== n) throw new Error('reco non rétablie'); await overflow('recos');

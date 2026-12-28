@@ -1,5 +1,5 @@
 import { useRef, useState } from 'preact/hooks';
-import { cat, me, myLib, libs, others, members, setEntry, sendReco, open, back, replaceTop, who } from '../lib/store.js';
+import { cat, me, myLib, libs, others, members, setEntry, sendReco, open, back, replaceTop, who, say } from '../lib/store.js';
 import { availability, brandStyle, openUrl } from '../lib/providers.js';
 import { exploreGenre } from './tabs.jsx';
 import { norm, sameRole } from '../lib/voices.js';
@@ -183,26 +183,29 @@ export function TitleView({ t }) {
 }
 
 export function RecoView({ t }) {
-  const [to, setTo] = useState([]), [msg, setMsg] = useState(''), [sent, setSent] = useState(false);
+  const [to, setTo] = useState([]), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false);
   const flip = (id) => setTo(to.includes(id) ? to.filter((x) => x !== id) : [...to, id]);
-  const text = `${me.value.name} te recommande « ${t.ti} »${t.y ? ` (${t.y})` : ''}.${msg.trim() ? ` ${msg.trim()}` : ''} Regarde dans Watchlist.`;
-  if (sent) return (
-    <div class="screen sheet done"><Cover t={t} /><h1>Envoyé à {to.map((i) => who(i).name).join(' et ')}</h1>
-      
-      {navigator.share && <button class="big" onClick={() => navigator.share({ text }).catch(() => {})}><Icon n="recos" />Prévenir par message</button>}
-      <button class="ghost" onClick={back}>Terminé</button></div>
-  );
+  const send = () => { sendReco(t, to, msg.trim()); back(); say(`Reco envoyée à ${to.map((i) => who(i).name).join(' et ')}`); };
+  // La reco part dans l'appli une fois le partage choisi ; fermer la fenêtre de partage n'envoie rien.
+  const share = async () => {
+    const text = `${me.value.name} te recommande « ${t.ti} »${t.y ? ` (${t.y})` : ''}.${msg.trim() ? ` ${msg.trim()}` : ''}${to.length ? ' Regarde dans Watchlist.' : ''}`;
+    setBusy(true);
+    try { if (navigator.share) await navigator.share({ text }); else await navigator.clipboard.writeText(text); }
+    catch (e) { setBusy(false); if (e.name !== 'AbortError') say('Partage impossible'); return; }
+    if (to.length) send(); else { back(); say(navigator.share ? 'Message partagé' : 'Message copié'); }
+  };
+  const byMessage = <button type="button" class="ghost" disabled={busy} onClick={share}>Envoyer par message</button>;
   return (
-    <form class="screen sheet" onSubmit={(e) => { e.preventDefault(); sendReco(t, to, msg.trim()); setSent(true); }}>
+    <form class="screen sheet" onSubmit={(e) => { e.preventDefault(); send(); }}>
       <header class="bar"><button type="button" class="round" onClick={back} aria-label="Fermer"><Icon n="croix" /></button></header>
       <div class="hero small"><Cover t={t} /><div><h1>Recommander</h1><p class="soft">{t.ti}</p></div></div>
-      {others.value.length === 0 ? <div class="empty"><h2>Tu es seul ici</h2><button type="button" class="ghost" onClick={() => replaceTop({ v: 'me' })}>Inviter</button></div> : <>
+      {others.value.length === 0 ? <div class="empty"><h2>Tu es seul ici</h2><button type="button" class="ghost" onClick={() => replaceTop({ v: 'me' })}>Inviter</button>{byMessage}</div> : <>
         <ul class="pick">{others.value.map((m) => {
           const e = libs.value[m.id]?.[t.k];
           return <li key={m.id}><button type="button" aria-pressed={to.includes(m.id)} onClick={() => flip(m.id)}><Avatar m={m} s={36} /><b>{m.name}</b><span>{e?.s === 'seen' ? 'déjà vu' : e?.s === 'todo' ? 'dans ses envies' : e ? 'en cours' : ''}</span><i>{to.includes(m.id) && <Icon n="coche" s={18} />}</i></button></li>;
         })}</ul>
         <label class="field">Un mot<textarea id="mot" rows="3" maxLength={280} value={msg} placeholder="Facultatif" onInput={(e) => setMsg(e.target.value)} /></label>
-        <button class="big" disabled={!to.length}>Envoyer</button></>}
+        <div class="send"><button class="big" disabled={!to.length || busy}>Envoyer</button>{byMessage}</div></>}
     </form>
   );
 }
