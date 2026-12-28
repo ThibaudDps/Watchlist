@@ -61,7 +61,13 @@ await A.tapText('Jean Test', '.cast button'); await A.waitForSelector('.who'); a
 step('fiche : voix, dates, équipe, saga, plateforme, liens');
 await A.tapText('Recommander'); await A.tapText('Bea', '.pick button'); await A.type('#mot', 'Fonce'); await A.tapText('Envoyer'); await A.tapText('Terminé'); await A.goBack();
 await B.waitForSelector('nav i'); await B.tapText('Recos'); await B.see('Fonce'); await B.tapText('À voir : Film 0', '.reco button'); await wait(300);
-await A.tapText('Recos', 'nav button'); await A.tapText('Envoyées'); await A.see('veut le voir'); step('reco reçue en direct, réaction visible par l’expéditeur');
+await A.tapText('Recos', 'nav button'); await A.tapText('Envoyées'); await A.see('veut le voir');
+// Ouverte par Bea : la supprimer côté envoi la laisse chez elle. Pas ouverte : elle disparaît des deux côtés, et « Annuler » la rend.
+await B.tapText('Film 0', '.reco .open'); await wait(300); await B.goBack(); await wait(200);
+await A.tapText('Supprimer la reco', '.drop'); await A.see('Rien envoyé'); await wait(400); assert.ok(await B.$('.reco'), 'reco ouverte perdue'); await A.tapText('Annuler', '.toast button'); await A.waitForSelector('.reco');
+await A.tapText('Explorer', 'nav button'); await A.tapText('Film 2', '.open'); await A.tapText('Recommander'); await A.tapText('Bea', '.pick button'); await A.tapText('Envoyer'); await A.tapText('Terminé'); await A.goBack(); await wait(200);
+await B.waitForSelector('.reco [aria-label^="Film 2"]'); await A.tapText('Recos', 'nav button'); await A.tapText('Supprimer la reco : Film 2', '.drop'); await B.waitForFunction(() => !document.querySelector('.reco [aria-label^="Film 2"]'), { timeout: 5000 });
+await B.tapText('Supprimer la reco', '.drop'); await B.see('Aucune reco'); await wait(400); assert.equal((await A.$$('.reco')).length, 1, 'reco reçue supprimée aussi chez l’expéditeur'); await B.tapText('Annuler', '.toast button'); await B.waitForSelector('.reco'); step('reco reçue en direct, réaction visible par l’expéditeur');
 
 await A.tapText('Chercher'); await A.type('#recherche', 'jean test'); await A.waitForSelector('.people-row button'); assert.equal((await A.$$('.people-row li')).length, 1, 'homonyme inconnu affiché'); await A.tapText('Jean Test', '.people-row button'); await A.waitForSelector('.who'); await A.goBack(); await wait(150); await A.goBack(); await wait(150); step('personnes : loupe et casting mènent à la filmographie');
 await A.tapText('Explorer', 'nav button'); await A.tapText('Vu : Film 5', '.grid button'); await wait(300);

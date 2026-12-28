@@ -33,7 +33,8 @@ export const me = computed(() => members.value.find((m) => m.id === meId.value) 
 export const others = computed(() => members.value.filter((m) => m.id !== meId.value));
 export const myLib = computed(() => libs.value[meId.value] ?? {});
 export const who = (id) => members.value.find((m) => m.id === id) ?? { id, name: '?', color: 0 };
-export const inbox = computed(() => recos.value.filter((r) => r.to.includes(meId.value)));
+export const inbox = computed(() => recos.value.filter((r) => r.to.includes(meId.value) && !r.hide?.[meId.value]));
+export const sent = computed(() => recos.value.filter((r) => r.from === meId.value && !r.hide?.[meId.value]));
 export const unread = computed(() => inbox.value.filter((r) => !r.open?.[meId.value]).length);
 /** Un duo par membre du groupe, avec ses matchs. */
 export const duos = computed(() => others.value.map((m) => { const duo = duoOf(nights.value, meId.value, m.id); return { m, duo, ...matches(duo, libs.value) }; }));
@@ -98,6 +99,12 @@ export function sendReco(t, to, msg) {
 export const openReco = (r) => r.open?.[meId.value] || api.reco(r.id, { open: { [meId.value]: true } });
 // deck, film et pick ne servent plus : les versions d'avant 0.7 en ont besoin pour lire le document sans planter.
 const duoSet = (other, patch) => { const who = [meId.value, other].sort(); api.night(duoId(...who), { who, by: who[0], at: Date.now(), deck: [], film: true, pick: null, ...patch }); };
+/** Retire une reco de ma liste. Si je l'ai envoyée, ceux qui ne l'ont pas encore ouverte ne la verront plus. */
+export function dropReco(r) {
+  const ids = [meId.value, ...(r.from === meId.value ? r.to.filter((m) => !r.open?.[m] && !r.hide?.[m]) : [])];
+  const set = (on) => api.reco(r.id, { hide: Object.fromEntries(ids.map((m) => [m, on])) });
+  set(true); say('Reco supprimée', () => set(false));
+}
 /** yes : true, false, ou null pour annuler. */
 export const vote = (other, t, yes) => duoSet(other, { votes: { [meId.value]: { [t.k]: yes } }, ...(yes && { cards: { [t.k]: slim(t) } }) });
 export const markShown = (other, list) => list.length && duoSet(other, { vu: { [meId.value]: Object.fromEntries(list.map((t) => [t.k, Date.now()])) } });

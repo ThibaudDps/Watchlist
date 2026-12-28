@@ -22,7 +22,8 @@ await p.tapText('Explorer : Aventure', '.tags button'); await wait(300); await p
 await p.tapText('Vu', '.acts button'); await p.tapText('4 sur 5'); await wait(150); await shot('6-coche'); await p.evaluate(() => { document.querySelector('.title').scrollTop = 780; }); await wait(200); await shot('6-fiche-bas');
 await p.tapText('Recommander'); await p.tapText('Jade', '.pick button'); await wait(200); await shot('7-reco'); await p.tapText('Envoyer'); await p.see('Envoyé'); await p.tapText('Terminé');
 await p.goBack(); await p.goBack(); await wait(200);
-await p.tapText('Recos', 'nav button'); await wait(300); await shot('8-recos'); await overflow('recos');
+await p.tapText('Recos', 'nav button'); await wait(300); await shot('8-recos');
+const n = (await p.$$('.reco')).length; await p.tapText('Supprimer la reco', '.drop'); await wait(200); if ((await p.$$('.reco')).length !== n - 1 || (await p.$('.film'))) throw new Error('reco non supprimée'); await p.tapText('Annuler', '.toast button'); await wait(200); if ((await p.$$('.reco')).length !== n) throw new Error('reco non rétablie'); await overflow('recos');
 await p.tapText('Biblio', 'nav button'); await wait(300); await order('Trier,Genre,Plateforme,Année,De qui,Type'); await shot('9-biblio'); await overflow('biblio'); if (!(await p.$('[aria-label^="Get Out"]'))) throw new Error('marquage rapide perdu');
 await p.tapText('À voir', '.kinds button'); await p.tapText('Plateforme'); await p.tapText('Prime Video', '.panel button'); await wait(400); if ((await p.$$('main .tile')).length !== 1) throw new Error('filtre plateforme');
 await p.tapText('À voir :', '.marks button'); await p.see('Aucun résultat'); await p.tapText('Annuler', '.toast button'); await wait(300); if ((await p.$$('main .tile')).length !== 1) throw new Error('annulation perdue'); await shot('9-biblio-filtre');

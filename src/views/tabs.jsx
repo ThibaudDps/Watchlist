@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
-import { cat, open, back, inbox, recos, meId, me, who, myLib, libs, openReco, others, jump, trail } from '../lib/store.js';
+import { cat, open, back, inbox, sent, dropReco, meId, me, who, myLib, libs, openReco, others, jump, trail } from '../lib/store.js';
 import { availability } from '../lib/providers.js';
 import { GENRES, genresFor } from '../lib/night.js';
 import { Face, Portrait, Icon, Tile, Slide, Avatar, Stars, Empty, Where, Tabs, useLoad, ago } from '../ui.jsx';
@@ -167,6 +167,7 @@ function Reco({ r }) {
       <Tile t={r.t} onClick={go} mark={!mine} logos={false} />
       <div>
         <p class="from">{mine ? <>À {r.to.map((i) => who(i).name).join(' et ')}</> : <><Avatar m={who(r.from)} s={26} />{who(r.from).name}</>}<span class="soft">{ago(r.at)}</span></p>
+        <button class="drop" aria-label={`Supprimer la reco : ${r.t.ti}`} onClick={() => dropReco(r)}><Icon n="croix" s={18} /></button>
         <h3><button onClick={go}>{r.t.ti}</button></h3>
         {r.msg && <blockquote>{r.msg}</blockquote>}
         {mine ? <ul class="status">{r.to.map((m) => <Status key={m} r={r} m={m} />)}</ul> : <>
@@ -177,7 +178,7 @@ function Reco({ r }) {
   );
 }
 export function Recos() {
-  const list = side.value === 'in' ? inbox.value : recos.value.filter((r) => r.from === meId.value);
+  const list = side.value === 'in' ? inbox.value : sent.value;
   return (
     <main>
       <h1>Recos</h1>

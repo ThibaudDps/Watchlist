@@ -95,7 +95,7 @@ function Swipe({ d }) {
   const platforms = [...new Map([meId.value, m.id].flatMap((i) => who(i).plat ?? []).map((p) => [p.id, p])).values()];
   const held = useRef([]), past = useRef([]), [hungry, setHungry] = useState(true);
   const more = useSuggestions({ id: m.id, film, g, platforms, usable: playable(duo, libs.value), hungry });
-  const list = feed({ duo, libs: libs.value, recos: recos.value, extra: more.list, film, genres: GENRES.find((i) => i.n === g)[film ? 'm' : 't'], held: held.current });
+  const list = feed({ duo, libs: libs.value, recos: recos.value.filter((r) => !r.hide?.[meId.value]), extra: more.list, film, genres: GENRES.find((i) => i.n === g)[film ? 'm' : 't'], held: held.current });
   held.current = list.slice(0, 2);
   useEffect(() => setHungry(list.length < 8), [list.length < 8]);
   const go = (t, yes) => { past.current.push(t); vote(m.id, t, yes); };

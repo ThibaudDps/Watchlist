@@ -1,6 +1,7 @@
 // À chaque mise en ligne : ajouter une version en haut, avec des lignes courtes et sans jargon.
 // La modale de mise à jour affiche toutes les lignes ajoutées depuis la version installée.
 export const CHANGELOG = [
+  { v: '0.9.0', items: ['Supprime une reco avec la petite croix à droite'] },
   { v: '0.8.1', items: ['Filtres dans un nouvel ordre : trier, genre, plateforme, année'] },
   { v: '0.8.0', items: ['La loupe trouve aussi les acteurs et réalisateurs', 'Touche un nom sur une fiche pour voir sa filmographie', 'Vu et À voir : l\'icône se remplit une fois cochée'] },
   { v: '0.7.0', items: ['Match : une seule session par personne, sans fin', 'Tes matchs s\'affichent sous chaque prénom, les nouveaux en jaune', 'Les films déjà validés sont conservés'] },
