@@ -1,0 +1,19 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Le code d'invitation (22 caractères aléatoires) est l'identifiant du groupe.
+    // On peut ouvrir un groupe dont on connaît le code, jamais lister les groupes.
+    function validCode(gid) { return gid.matches('^[A-Za-z0-9]{22}$'); }
+
+    match /groups/{gid} {
+      allow get, create, update: if validCode(gid);
+      allow list, delete: if false;
+
+      match /{sub}/{id} {
+        allow read, update, delete: if validCode(gid) && sub in ['libs', 'recos', 'nights'];
+        allow create: if validCode(gid) && sub in ['libs', 'recos', 'nights']
+          && exists(/databases/$(database)/documents/groups/$(gid));
+      }
+    }
+  }
+}
