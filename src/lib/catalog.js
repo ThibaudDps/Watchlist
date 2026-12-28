@@ -30,20 +30,42 @@ export function toRef(r, type = r.media_type) {
     y: +(((film ? r.release_date : r.first_air_date) ?? '').slice(0, 4)) || null,
     p: r.poster_path ?? null,
     g: r.genre_ids ?? r.genres?.map((g) => g.id) ?? [],
+    v: r.vote_count > 10 ? Math.round(r.vote_average * 10) / 10 : null,
   };
 }
 const refs = (list, type) => list.filter((r) => ['movie', 'tv'].includes(type ?? r.media_type)).map((r) => toRef(r, type ?? r.media_type));
 
 export const search = async (q) => refs((await tmdb('/search/multi', { query: q, include_adult: false })).results);
-export const trending = () => cached('trend', 6 * H, async () => refs((await tmdb('/trending/all/week')).results));
+const STREAM = 'flatrate|free|ads';
+const iso = (days = 0) => new Date(Date.now() - days * D).toISOString().slice(0, 10);
 
-export async function discover({ film, genres, platforms, page = 1 }) {
-  const type = film ? 'movie' : 'tv';
-  const p = { watch_region: 'FR', sort_by: 'popularity.desc', 'vote_count.gte': 150, 'vote_average.gte': 6, page };
+/**
+ * Titres visibles en streaming en France, jamais ceux qui ne sont qu'en salle.
+ * TMDB ne donne pas la date d'arrivée sur une plateforme : « récent » veut dire sorti récemment et déjà disponible.
+ */
+export async function browse({ film, genres, platforms, from, to, sort = 'recent', page = 1 }) {
+  const day = film ? 'primary_release_date' : 'first_air_date';
+  const p = {
+    watch_region: 'FR', with_watch_monetization_types: STREAM, page, include_adult: false,
+    sort_by: { recent: `${day}.desc`, popular: 'popularity.desc', best: 'vote_average.desc' }[sort],
+    'vote_count.gte': { recent: 15, popular: 30, best: 400 }[sort],
+    [`${day}.lte`]: to && to < iso() ? to : iso(),
+  };
+  if (from) p[`${day}.gte`] = from;
   if (genres?.length) p.with_genres = genres.join('|');
-  if (platforms?.length) Object.assign(p, { with_watch_providers: platforms.map((x) => x.id).join('|'), with_watch_monetization_types: 'flatrate|free|ads' });
-  return refs((await tmdb(`/discover/${type}`, p)).results, type);
+  if (platforms?.length) p.with_watch_providers = platforms.map((x) => x.id).join('|');
+  return refs((await tmdb(`/discover/${film ? 'movie' : 'tv'}`, p)).results, film ? 'movie' : 'tv');
 }
+/** À la une : films sortis depuis moins de 15 mois, séries avec un épisode récent. */
+export const fresh = ({ film, genres, platforms }) => cached(`fresh:${film}:${genres ?? ''}:${platforms?.map((p) => p.id) ?? ''}`, 6 * H, async () => {
+  const p = { watch_region: 'FR', with_watch_monetization_types: STREAM, sort_by: 'popularity.desc', 'vote_count.gte': 10, include_adult: false };
+  Object.assign(p, film ? { 'primary_release_date.gte': iso(450), 'primary_release_date.lte': iso() } : { 'air_date.gte': iso(90), 'air_date.lte': iso() });
+  if (genres?.length) p.with_genres = genres.join('|');
+  if (platforms?.length) p.with_watch_providers = platforms.map((x) => x.id).join('|');
+  return refs((await tmdb(`/discover/${film ? 'movie' : 'tv'}`, p)).results, film ? 'movie' : 'tv').slice(0, 10);
+});
+export const cinema = (page = 1) => cached(`cine:${page}`, 6 * H, async () => refs((await tmdb('/movie/now_playing', { region: 'FR', page })).results, 'movie'));
+export const soon = () => cached('soon', 6 * H, async () => refs((await tmdb('/movie/upcoming', { region: 'FR' })).results.filter((r) => r.release_date > iso()), 'movie'));
 
 export const platforms = () => cached('platforms', 7 * D, async () => {
   const { results } = await tmdb('/watch/providers/movie', { watch_region: 'FR' });

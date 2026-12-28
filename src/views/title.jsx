@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { cat, me, myLib, libs, others, members, setEntry, sendReco, open, back, replaceTop, say, who } from '../lib/store.js';
+import { cat, me, myLib, libs, others, members, setEntry, sendReco, open, back, replaceTop, who } from '../lib/store.js';
 import { availability, openUrl } from '../lib/providers.js';
 import { norm, sameRole } from '../lib/voices.js';
 import { Icon, Cover, Tile, Logo, RateInput, Stars, Avatar, useLoad, today, kind } from '../ui.jsx';
@@ -7,46 +7,43 @@ import { Icon, Cover, Tile, Logo, RateInput, Stars, Avatar, useLoad, today, kind
 export const STATES = { todo: 'À voir', doing: 'En cours', seen: 'Vu' };
 
 function Platforms({ d }) {
-  const a = availability(d.prov, me.value?.plat);
+  const a = availability(d.prov, me.value?.plat, d.out);
   const row = (p, mine) => {
     const href = openUrl(p, d.ti, d.prov.link);
-    const body = <><Logo p={p} /><b>{p.n}</b>{mine && <small>dans tes abonnements</small>}{href && <Icon n="lien" s={18} />}</>;
+    const body = <><Logo p={p} /><b>{p.n}</b>{mine && <small>ton abo</small>}{href && <Icon n="lien" s={18} />}</>;
     return <li key={p.n}>{href ? <a href={href} target="_blank" rel="noreferrer">{body}</a> : <span>{body}</span>}</li>;
   };
   return (
     <section>
       <h2>Où regarder</h2>
       {a.incl.length > 0 && <ul class="plats">{a.owned.map((p) => row(p, true))}{a.incl.filter((p) => !a.owned.includes(p)).map((p) => row(p))}</ul>}
-      {a.kind === 'paid' && <p>Dans aucun abonnement en France pour le moment.</p>}
+      {a.kind === 'paid' && <p>Hors abonnement</p>}
       {a.paid.length > 0 && <p class="soft">Location ou achat : {a.paid.map((p) => p.n).join(', ')}.</p>}
-      {a.kind === 'none' && <p class="none">Sur aucune plateforme en France. À trouver par soi-même.</p>}
-      {d.prov.link && <p class="soft">Disponibilités : <a href={d.prov.link} target="_blank" rel="noreferrer">JustWatch</a></p>}
+      {a.kind === 'none' && <p class="none">Sur aucune plateforme. À trouver soi-même.</p>}
+      {a.kind === 'cinema' && <p class="none">Au cinéma</p>}
+      {d.prov.link && <p class="soft">Source : <a href={d.prov.link} target="_blank" rel="noreferrer">JustWatch</a></p>}
     </section>
   );
 }
 
 function Cast({ d }) {
   const [fr, err] = useLoad(() => cat.french(d.k, d.wd), [d.k]);
-  const [all, setAll] = useState(false);
   const voices = fr?.voices ?? [];
   const voiceOf = (c) => voices.find((v) => v.actor && norm(v.actor) === norm(c.n)) ?? voices.find((v) => !v.actor && sameRole(c.c, v.role));
-  const list = all ? d.cast : d.cast.slice(0, 6);
   const orphan = voices.filter((v) => !d.cast.some((c) => voiceOf(c) === v)).slice(0, 12);
   return (
     <>
       {d.cast.length > 0 && <section>
-        <h2>Casting et voix françaises</h2>
+        <h2>Casting</h2>
         <ul class="cast">
-          {list.map((c) => {
+          {d.cast.slice(0, 24).map((c) => {
             const v = voiceOf(c);
-            return <li key={c.n + c.c}>{c.p && <img src={cat.poster(c.p, 185)} alt="" loading="lazy" />}<div><b>{c.n}</b><span>{c.c}</span>{v && <em>Voix : {v.voice}</em>}</div></li>;
+            return <li key={c.n + c.c}>{c.p ? <img src={cat.poster(c.p, 185)} alt="" loading="lazy" /> : <i>{c.n[0]}</i>}<b>{c.n}</b><span>{c.c}</span>{v && <em>VF {v.voice}</em>}</li>;
           })}
-          {(all || d.cast.length <= 6) && orphan.map((v) => <li key={v.voice + v.role}><div><b>{v.actor || v.role}</b><em>Voix : {v.voice}</em></div></li>)}
+          {orphan.map((v) => <li key={v.voice + v.role}><i>{v.voice[0]}</i><b>{v.actor || v.role}</b><em>VF {v.voice}</em></li>)}
         </ul>
-        {d.cast.length > 6 && !all && <button class="link" onClick={() => setAll(true)}>Voir tout le casting</button>}
-        {fr && !voices.length && <p class="soft">Voix françaises non renseignées. <a target="_blank" rel="noreferrer" href={`https://www.google.com/search?q=${encodeURIComponent(`"${d.ti}" ${d.y ?? ''} doublage voix françaises`)}`}>Chercher</a></p>}
-        {err && <p class="soft">Voix françaises indisponibles hors ligne.</p>}
-        {voices.length > 0 && fr.wiki && <p class="soft">Voix : <a href={fr.wiki} target="_blank" rel="noreferrer">Wikipédia</a>, CC BY-SA</p>}
+        {fr && !voices.length && <p class="soft">VF inconnue. <a target="_blank" rel="noreferrer" href={`https://www.google.com/search?q=${encodeURIComponent(`"${d.ti}" ${d.y ?? ''} doublage voix françaises`)}`}>Chercher</a></p>}
+        {err && <p class="soft">VF indisponible hors ligne</p>}
       </section>}
       <Links d={d} fr={fr} />
     </>
@@ -70,23 +67,24 @@ function Facts({ d }) {
     ...(film ? [['Sortie en France', o.cinema && date(o.cinema)], ['Première sortie', o.first && o.first !== o.cinema && date(o.first)], ['Sortie numérique', o.digital && date(o.digital)], ['Sortie DVD et Blu-ray', o.physical && date(o.physical)]]
       : [['Première diffusion', o.first && date(o.first)], ['Dernier épisode', o.last && date(o.last)], ['Prochain épisode', o.next?.d && `${date(o.next.d)}, saison ${o.next.s}, épisode ${o.next.e}`]]),
     ['Statut', STATUS[d.status]],
+    [film ? 'Réalisation' : 'Création', d.by.join(', ')], ['Genres', d.genres.join(', ')], ['Titre original', d.orig !== d.ti && d.orig],
     ...(d.team ?? []).map(([n, l]) => [n, l.join(', ')]),
     ['Pays', d.countries?.map((c) => label('region', c)).join(', ')], ['Langue originale', d.lang && label('language', d.lang)],
-    ['Classification', d.age && (/^\d+$/.test(d.age) ? `Déconseillé aux moins de ${d.age} ans` : d.age === 'U' ? 'Tous publics' : d.age)],
-    ['Note du public', d.vote && `${String(d.vote).replace('.', ',')}/10 sur TMDB`],
+    ['Classification', d.age && (/^\d+$/.test(d.age) ? `${d.age} ans et plus` : d.age === 'U' ? 'Tous publics' : d.age)],
+    ['Voix françaises', 'Source Wikipédia, CC BY-SA'],
   ].filter(([, v]) => v);
-  return rows.length > 0 && <section><h2>En détail</h2><dl>{rows.map(([n, v]) => <div key={n}><dt>{n}</dt><dd>{v}</dd></div>)}</dl></section>;
+  return rows.length > 0 && <details class="fold"><summary>Détails<Icon n="bas" /></summary><dl>{rows.map(([n, v]) => <div key={n}><dt>{n}</dt><dd>{v}</dd></div>)}</dl></details>;
 }
 const Seasons = ({ d }) => d.parts?.length > 0 && (
-  <section><h2>Saisons{d.eps ? `, ${d.eps} épisodes` : ''}</h2><div class="seasons">{d.parts.map((s) => {
+  <details class="fold"><summary>Saisons<Icon n="bas" /></summary><div class="seasons">{d.parts.map((s) => {
     const head = <><b>Saison {s.n}</b><span>{s.eps ? `${s.eps} épisode${s.eps > 1 ? "s" : ""}` : ""}{s.d ? `, ${s.d.slice(0, 4)}` : ''}</span></>;
     return s.ov ? <details key={s.n}><summary>{head}</summary><p>{s.ov}</p></details> : <p class="row" key={s.n}>{head}</p>;
-  })}</div></section>
+  })}</div></details>
 );
 function Saga({ d }) {
   const [list] = useLoad(() => cat.saga(d.saga.id), [d.saga.id]);
   const rest = list?.filter((t) => t.k !== d.k);
-  return rest?.length > 0 && <section><h2>{d.saga.n}</h2><div class="rail">{rest.map((r) => <Tile key={r.k} t={r} onClick={() => open({ v: 'title', t: r })}><small>{r.y ?? 'À venir'}</small></Tile>)}</div></section>;
+  return rest?.length > 0 && <section><h2>{d.saga.n}</h2><div class="rail">{rest.map((r) => <Tile key={r.k} t={r} mark={false} onClick={() => open({ v: 'title', t: r })} />)}</div></section>;
 }
 
 function Mine({ t }) {
@@ -94,18 +92,17 @@ function Mine({ t }) {
   const [note, setNote] = useState(e?.n ?? '');
   const film = t.k[0] === 'm';
   const set = (s) => {
-    if (e?.s === s) { setEntry(t, null); say('Retiré de ta bibliothèque'); return; }
+    if (e?.s === s) return setEntry(t, null);
     setEntry(t, s === 'seen' ? { s, d: e?.d ?? today() } : { s, d: null });
-    say(s === 'todo' ? 'Ajouté à tes envies' : s === 'seen' ? 'Ajouté à tes vus' : 'En cours');
   };
   return (
     <div class="mine">
       <div class={film ? 'seg two' : 'seg'}>
-        {Object.entries(STATES).filter(([s]) => !film || s !== 'doing').map(([s, n]) => <button key={s} aria-pressed={e?.s === s} onClick={() => set(s)}>{e?.s === s && <Icon n="coche" s={18} />}{n}</button>)}
+        {Object.entries(STATES).filter(([s]) => !film || s !== 'doing').map(([s, n]) => <button key={s} aria-pressed={e?.s === s} onClick={() => set(s)}>{e?.s === s && <Icon n={s === 'seen' ? 'oeil' : s === 'todo' ? 'carteok' : 'play'} s={20} />}{n}</button>)}
       </div>
       {e && e.s !== 'todo' && <>
         <RateInput r={e.r ?? 0} onRate={(r) => setEntry(t, { r })} />
-        <label class="field">Ton avis<textarea id="avis" rows="2" maxLength={400} value={note} placeholder="Visible par le groupe" onInput={(x) => setNote(x.target.value)} onBlur={() => note !== (e.n ?? '') && setEntry(t, { n: note.trim() })} /></label>
+        <label class="field">Avis<textarea id="avis" rows="2" maxLength={400} value={note} placeholder="Un mot pour le groupe" onInput={(x) => setNote(x.target.value)} onBlur={() => note !== (e.n ?? '') && setEntry(t, { n: note.trim() })} /></label>
         {e.s === 'seen' && <label class="field line">Vu le<input id="vu-le" type="date" max={today()} value={e.d ?? ''} onChange={(x) => setEntry(t, { d: x.target.value || null })} /></label>}
       </>}
     </div>
@@ -115,7 +112,7 @@ function Mine({ t }) {
 function Circle({ t }) {
   const rows = others.value.map((m) => [m, libs.value[m.id]?.[t.k]]).filter(([, e]) => e);
   return rows.length > 0 && (
-    <section><h2>Dans le groupe</h2><ul class="people">{rows.map(([m, e]) => (
+    <section><h2>Le groupe</h2><ul class="people">{rows.map(([m, e]) => (
       <li key={m.id}><Avatar m={m} /><div><b>{m.name}</b>{e.s === 'todo' ? <span>veut le voir</span> : e.r ? <Stars r={e.r} /> : <span>{e.s === 'seen' ? "l'a vu" : 'regarde en ce moment'}</span>}{e.n && <p>{e.n}</p>}</div></li>
     ))}</ul></section>
   );
@@ -124,26 +121,24 @@ function Circle({ t }) {
 export function TitleView({ t }) {
   const [d, err, retry] = useLoad(() => cat.details(t.k), [t.k]);
   const x = d ?? t;
-  const facts = [kind(t), x.y, d?.min && `${Math.floor(d.min / 60) ? `${Math.floor(d.min / 60)} h ` : ''}${String(d.min % 60).padStart(d.min > 59 ? 2 : 1, '0')}${d.min < 60 ? ' min' : ''}`, d?.seasons && `${d.seasons} saison${d.seasons > 1 ? 's' : ''}`].filter(Boolean).join(', ');
+  const len = d?.min ? (d.min > 59 ? `${Math.floor(d.min / 60)} h ${String(d.min % 60).padStart(2, '0')}` : `${d.min} min`) : d?.seasons ? `${d.seasons} saison${d.seasons > 1 ? 's' : ''}` : null;
+  const stats = [['Genre', d?.genres[0]], [t.k[0] === 'm' ? 'Durée' : 'Format', len], ['Note', d?.vote && `${String(d.vote).replace('.', ',')}/10`], ['Année', x.y]].filter(([, v]) => v).slice(0, 3);
   return (
     <article class="screen title">
-      <header class="bar"><button class="round" onClick={back} aria-label="Retour"><Icon n="dos" /></button></header>
-      <div class="hero">
-        <Cover t={x} w={500} />
-        <div><h1>{x.ti}</h1>{d?.orig && d.orig !== d.ti && <p class="soft">{d.orig}</p>}<p>{facts}</p>{d && <p class="soft">{d.genres.join(', ')}</p>}</div>
-      </div>
+      <header class="bar"><button class="round" onClick={back} aria-label="Retour"><Icon n="dos" /></button><button class="round hot" onClick={() => open({ v: 'reco', t: x })} aria-label="Recommander"><Icon n="recos" /></button></header>
+      <div class="hero"><Cover t={x} w={500} eager /><ul>{stats.map(([n, v]) => <li key={n}><span>{n}</span><b>{v}</b></li>)}</ul></div>
+      <div class="head"><h1>{x.ti}</h1><p class="soft">{[kind(t), x.y, d?.by[0]].filter(Boolean).join(' · ')}</p></div>
       <Mine key={t.k} t={x} />
-      <button class="big" onClick={() => open({ v: 'reco', t: x })}><Icon n="recos" />Recommander</button>
-      {err && <div class="empty"><p>Fiche indisponible sans connexion : elle n'a pas encore été ouverte sur ce téléphone.</p><button class="ghost" onClick={retry}>Réessayer</button></div>}
+      {err && <div class="empty"><h2>Hors ligne</h2><button class="ghost" onClick={retry}>Réessayer</button></div>}
       {d && <>
         <Platforms d={d} />
-        {(d.ov || d.by.length > 0) && <section><h2>Synopsis</h2>{d.tag && <p class="tag">{d.tag}</p>}<p>{d.ov || 'Pas encore de synopsis.'}</p>{d.by.length > 0 && <p class="soft">{t.k[0] === 'm' ? 'Réalisation' : 'Création'} : {d.by.join(', ')}</p>}</section>}
+        {d.ov && <section><h2>Synopsis</h2><p>{d.ov}</p></section>}
         <Circle t={t} />
         <Cast d={d} />
         <Facts d={d} />
         <Seasons d={d} />
         {d.saga && <Saga d={d} />}
-        {d.recs.length > 0 && <section><h2>Dans le même esprit</h2><div class="rail">{d.recs.map((r) => <Tile key={r.k} t={r} onClick={() => open({ v: 'title', t: r })} />)}</div></section>}
+        {d.recs.length > 0 && <section><h2>Similaires</h2><div class="rail">{d.recs.map((r) => <Tile key={r.k} t={r} mark={false} onClick={() => open({ v: 'title', t: r })} />)}</div></section>}
       </>}
     </article>
   );
@@ -154,21 +149,21 @@ export function RecoView({ t }) {
   const flip = (id) => setTo(to.includes(id) ? to.filter((x) => x !== id) : [...to, id]);
   const text = `${me.value.name} te recommande « ${t.ti} »${t.y ? ` (${t.y})` : ''}.${msg.trim() ? ` ${msg.trim()}` : ''} Regarde dans Watchlist.`;
   if (sent) return (
-    <div class="screen sheet done"><Cover t={t} /><h1>Reco envoyée à {to.map((i) => who(i).name).join(' et ')}</h1>
-      <p>Watchlist n'envoie pas de notification. Un petit message, et c'est vu ce soir.</p>
+    <div class="screen sheet done"><Cover t={t} /><h1>Envoyé à {to.map((i) => who(i).name).join(' et ')}</h1>
+      
       {navigator.share && <button class="big" onClick={() => navigator.share({ text }).catch(() => {})}><Icon n="recos" />Prévenir par message</button>}
       <button class="ghost" onClick={back}>Terminé</button></div>
   );
   return (
     <form class="screen sheet" onSubmit={(e) => { e.preventDefault(); sendReco(t, to, msg.trim()); setSent(true); }}>
       <header class="bar"><button type="button" class="round" onClick={back} aria-label="Fermer"><Icon n="croix" /></button></header>
-      <div class="hero small"><Cover t={t} /><div><h1>Recommander {t.ti}</h1></div></div>
-      {others.value.length === 0 ? <div class="empty"><p>Tu es seul dans le groupe pour l'instant.</p><button type="button" class="ghost" onClick={() => replaceTop({ v: 'me' })}>Inviter quelqu'un</button></div> : <>
+      <div class="hero small"><Cover t={t} /><div><h1>Recommander</h1><p class="soft">{t.ti}</p></div></div>
+      {others.value.length === 0 ? <div class="empty"><h2>Tu es seul ici</h2><button type="button" class="ghost" onClick={() => replaceTop({ v: 'me' })}>Inviter</button></div> : <>
         <ul class="pick">{others.value.map((m) => {
           const e = libs.value[m.id]?.[t.k];
           return <li key={m.id}><button type="button" aria-pressed={to.includes(m.id)} onClick={() => flip(m.id)}><Avatar m={m} s={44} /><b>{m.name}</b><span>{e?.s === 'seen' ? 'déjà vu' : e?.s === 'todo' ? 'dans ses envies' : e ? 'en cours' : ''}</span><i>{to.includes(m.id) && <Icon n="coche" s={18} />}</i></button></li>;
         })}</ul>
-        <label class="field">Un mot<textarea id="mot" rows="3" maxLength={280} value={msg} placeholder="Pourquoi ce titre, pourquoi cette personne" onInput={(e) => setMsg(e.target.value)} /></label>
+        <label class="field">Un mot<textarea id="mot" rows="3" maxLength={280} value={msg} placeholder="Facultatif" onInput={(e) => setMsg(e.target.value)} /></label>
         <button class="big" disabled={!to.length}>Envoyer</button></>}
     </form>
   );

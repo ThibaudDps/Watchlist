@@ -30,7 +30,7 @@ export const ALL = RAW.split('\n').map((l) => {
     min: film ? +len : null, seasons: film ? null : parseInt(len, 10), by: by.split(', '),
     cast: cast.split(';').map((c) => { const [n, r] = c.split('='); return { n, c: r }; }),
     prov: { link: null, incl: prov ? prov.split(',').map((i) => P[i]) : [], paid: [] },
-    parts: film ? [] : Array.from({ length: parseInt(len, 10) }, (_, i) => ({ n: i + 1 })), vote: null, trailer: null, web: null, imdb: k, wd: k,
+    parts: film ? [] : Array.from({ length: parseInt(len, 10) }, (_, i) => ({ n: i + 1 })), vote: null, v: null, trailer: null, web: null, imdb: k, wd: k,
   };
 });
 // Deux fiches détaillées, pour montrer le format complet.
@@ -43,8 +43,12 @@ const by = (k) => ALL.find((t) => t.k === k);
 const flat = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 export const poster = () => null;
 export const search = async (q) => ALL.filter((t) => flat(`${t.ti} ${t.by} ${t.cast.map((c) => c.n)}`).includes(flat(q)));
-export const trending = async () => [15, 0, 4, 16, 8, 1, 18, 11, 19, 6, 10, 7].map((i) => ALL[i]);
-export const discover = async ({ film }) => ALL.filter((t) => (t.k[0] === 'm') === film);
+const pickAll = ({ film, genres, platforms, from, to }) => ALL.filter((t) => (t.k[0] === 'm') === film && (!genres?.length || t.g.some((g) => genres.includes(g)))
+  && (!platforms?.length || t.prov.incl.some((p) => platforms.some((x) => x.id === p.id))) && (!from || t.y >= +from.slice(0, 4)) && (!to || t.y <= +to.slice(0, 4)));
+export const browse = async (o) => ((o.page ?? 1) > 2 ? [] : pickAll(o).sort((a, b) => b.y - a.y).slice(((o.page ?? 1) - 1) * 9, (o.page ?? 1) * 9));
+export const fresh = async (o) => pickAll(o).slice(0, 6);
+export const cinema = async (page = 1) => (page > 1 ? [] : [7, 5, 10, 11].map((i) => ALL[i]));
+export const soon = async () => [6, 8].map((i) => ALL[i]);
 export const platforms = async () => Object.values(P);
 export const details = async (k) => {
   const t = by(k);

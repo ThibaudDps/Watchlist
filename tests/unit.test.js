@@ -18,9 +18,12 @@ test('plateformes : du plus simple au moins simple', () => {
   const nf = { id: 8, n: 'Netflix' }, ads = { id: 1796, n: 'Netflix Standard with Ads' };
   assert.equal(mergeProviders([nf, ads]).length, 1);
   assert.equal(availability({ incl: [ads] }, [nf]).kind, 'owned');
-  assert.equal(availabilityLabel(availability({ incl: [nf] }, [])), 'Sur Netflix');
+  assert.equal(availabilityLabel(availability({ incl: [nf] }, [])), 'Netflix');
   assert.equal(availability({ incl: [], paid: [nf] }).kind, 'paid');
-  assert.equal(availabilityLabel(availability({ incl: [], paid: [] })), 'À trouver par soi-même');
+  const day = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+  assert.equal(availability({ incl: [], paid: [] }, [], { cinema: day(20) }).kind, 'cinema');
+  assert.equal(availability({ incl: [], paid: [] }, [], { cinema: day(400) }).kind, 'none');
+  assert.equal(availabilityLabel(availability({ incl: [], paid: [] })), 'À trouver soi-même');
 });
 const t = (k, g = [35]) => ({ k, ti: k, g });
 test('paquet : envies communes d’abord, jamais un titre déjà vu', () => {
@@ -35,5 +38,5 @@ test('match : tout le monde a dit oui ; une annulation retire le vote', () => {
   assert.ok(!done({ ...n, votes: { a: { m1: true, m2: null } } }, 'a'));
 });
 test('format TMDB', () => {
-  assert.deepEqual(toRef({ id: 5, media_type: 'tv', name: 'X', first_air_date: '2016-07-15', genre_ids: [18] }), { k: 't5', ti: 'X', y: 2016, p: null, g: [18] });
+  assert.deepEqual(toRef({ id: 5, media_type: 'tv', name: 'X', first_air_date: '2016-07-15', genre_ids: [18] }), { k: 't5', ti: 'X', y: 2016, p: null, g: [18], v: null });
 });

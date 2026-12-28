@@ -22,7 +22,7 @@ export function Welcome() {
   };
   return (
     <div class="screen welcome">
-      <h1>Watchlist</h1><p class="lead">Vos films et séries, à plusieurs.</p>
+      <h1>Watchlist</h1><p class="lead">Vos films et séries, ensemble</p>
       {!mode ? <><button class="big" onClick={() => setMode('join')}>J'ai une invitation</button><button class="ghost" onClick={() => setMode('new')}>Créer le groupe</button></>
         : <form onSubmit={submit}>
           {mode === 'join' ? <label class="field">Lien d'invitation<input {...on('code')} required autocomplete="off" placeholder="Colle le lien reçu" /></label> : <>
@@ -41,7 +41,7 @@ export function WhoAreYou() {
     <div class="screen welcome"><h1>Qui es-tu ?</h1><p class="lead">{group.value.name}</p>
       {members.value.length > 0 && <ul class="pick">{members.value.map((m) => <li key={m.id}><button onClick={() => pickMe(m.id)}><Avatar m={m} s={44} /><b>{m.name}</b></button></li>)}</ul>}
       <form onSubmit={(e) => { e.preventDefault(); if (name.trim()) addMe(name.trim()); }}>
-        <label class="field">{members.value.length ? "Je ne suis pas dans la liste" : 'Ton prénom'}<input id="prenom" value={name} maxLength={20} required autocomplete="given-name" placeholder="Prénom" onInput={(e) => setName(e.target.value)} /></label>
+        <label class="field">{members.value.length ? "Nouveau" : 'Ton prénom'}<input id="prenom" value={name} maxLength={20} required autocomplete="given-name" placeholder="Prénom" onInput={(e) => setName(e.target.value)} /></label>
         <button class="big">Entrer</button></form></div>
   );
 }
@@ -56,9 +56,9 @@ export function MeView() {
       <h1>{group.value.name}</h1>
       <ul class="people">{members.value.map((m) => <li key={m.id}><Avatar m={m} /><div><b>{m.name}</b></div></li>)}</ul>
       {!DEMO && <button class="big" onClick={invite}><Icon n="recos" />Inviter</button>}
-      {!DEMO && <p class="soft">Ce lien ouvre le groupe à quiconque le possède. Garde-le entre vous.</p>}
+      {!DEMO && <p class="soft">Lien privé, à garder entre vous.</p>}
       <label class="field">Ton prénom<input id="mon-prenom" value={name} maxLength={20} onInput={(e) => setName(e.target.value)} onBlur={() => name.trim() && name !== me.value.name && saveMe({ name: name.trim() })} /></label>
-      <section><h2>Tes abonnements</h2>
+      <section><h2>Tes abos</h2>
         <p class="chips">{(plats ?? mine).map((p) => <button key={p.n} class="chip" aria-pressed={has(p)} onClick={() => saveMe({ plat: has(p) ? mine.filter((x) => x.n !== p.n) : [...mine, p] })}><Logo p={p} />{p.n}</button>)}</p>
         {err && <p class="soft">La liste complète revient avec le réseau.</p>}</section>
       {!DEMO && !app && <section><h2>Installer Watchlist</h2><p>{ios ? 'Dans Safari : bouton Partager, puis « Sur l’écran d’accueil ».' : 'Dans Chrome : menu, puis « Ajouter à l’écran d’accueil ».'}</p></section>}

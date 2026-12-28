@@ -1,5 +1,6 @@
 import { signal, computed, effect, batch } from '@preact/signals';
 import { firebaseConfig } from '../config.js';
+import { over, count } from './night.js';
 import * as real from './catalog.js';
 
 export const DEMO = import.meta.env.MODE === 'demo' || (!firebaseConfig.projectId && !import.meta.env.VITE_EMULATOR);
@@ -35,6 +36,8 @@ export const who = (id) => members.value.find((m) => m.id === id) ?? { id, name:
 export const inbox = computed(() => recos.value.filter((r) => r.to.includes(meId.value)));
 export const unread = computed(() => inbox.value.filter((r) => !r.open?.[meId.value]).length);
 export const myNights = computed(() => nights.value.filter((n) => n.who.includes(meId.value)));
+
+export const invites = computed(() => myNights.value.filter((n) => n.by !== meId.value && !n.pick && !over(n) && Date.now() - n.at < 4 * 864e5 && !count(n, meId.value)));
 
 let api = null;
 addEventListener('online', () => { online.value = true; });
@@ -98,7 +101,7 @@ let tid;
 export function say(text) { toast.value = text; clearTimeout(tid); tid = setTimeout(() => { toast.value = null; }, 2600); }
 
 // Navigation : le bouton retour d'Android ferme l'écran du dessus.
-export const tab = signal('soir');
+export const tab = signal('explorer');
 export const stack = signal([]);
 export function open(view) {
   stack.value = [...stack.value, view];

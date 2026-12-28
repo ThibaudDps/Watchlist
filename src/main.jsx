@@ -1,18 +1,17 @@
 import { render } from 'preact';
 import { useEffect } from 'preact/hooks';
-import '@fontsource-variable/gabarito/index.css';
-import '@fontsource-variable/figtree/index.css';
+import '@fontsource-variable/urbanist/index.css';
 import './style.css';
-import { DEMO, start, gid, group, me, error, online, toast, tab, stack, open, unread, leave } from './lib/store.js';
+import { DEMO, start, gid, group, me, error, online, toast, tab, stack, open, unread, invites, leave } from './lib/store.js';
 import { updateReady, whatsNew, watchUpdates, applyUpdate } from './lib/update.js';
 import { Icon, Avatar } from './ui.jsx';
-import { Explore, Recos, Library } from './views/tabs.jsx';
-import { Tonight, NightView } from './views/night.jsx';
+import { Explore, SearchView, FilterView, Recos, Library } from './views/tabs.jsx';
+import { Match, NightView } from './views/night.jsx';
 import { TitleView, RecoView } from './views/title.jsx';
 import { Welcome, WhoAreYou, MeView } from './views/group.jsx';
 
-const TABS = [['soir', 'Ce soir', Tonight], ['chercher', 'Explorer', Explore], ['recos', 'Recos', Recos], ['biblio', 'Biblio', Library]];
-const VIEWS = { title: TitleView, reco: RecoView, night: NightView, me: MeView };
+const TABS = [['explorer', 'Explorer', Explore], ['match', 'Match', Match], ['recos', 'Recos', Recos], ['biblio', 'Biblio', Library]];
+const VIEWS = { title: TitleView, reco: RecoView, night: NightView, me: MeView, search: SearchView, filter: FilterView };
 
 function App() {
   const top = stack.value.length;
@@ -25,17 +24,18 @@ function App() {
   return (
     <>
       <div class="app" inert={top > 0}>
-        <div class="top"><span class="brand">Watchlist</span>{DEMO && <span class="soft">Démo, données d'exemple</span>}{!online.value && <span class="off">Hors ligne</span>}{error.value === 'sync' && <span class="off">Synchro refusée</span>}
+        <div class="top"><span class="brand">Watchlist</span>{DEMO && <span class="soft">Démo</span>}{!online.value && <span class="off">Hors ligne</span>}{error.value === 'sync' && <span class="off">Synchro refusée</span>}
+          <button class="find" onClick={() => open({ v: 'search' })} aria-label="Chercher"><Icon n="chercher" /></button>
           <button onClick={() => open({ v: 'me' })} aria-label="Groupe et profil"><Avatar m={me.value} /></button></div>
         <Tab key={tab.value} />
-        <nav>{TABS.map(([id, n]) => <button key={id} aria-current={tab.value === id ? 'page' : undefined} onClick={() => { tab.value = id; scrollTo(0, 0); }}><Icon n={id} />{n}{id === 'recos' && unread.value > 0 && <i>{unread.value}</i>}</button>)}</nav>
+        <nav>{TABS.map(([id, n]) => { const c = { recos: unread.value, match: invites.value.length }[id]; return <button key={id} aria-current={tab.value === id ? 'page' : undefined} onClick={() => { tab.value = id; scrollTo(0, 0); }}><Icon n={id} />{n}{c > 0 && <i>{c}</i>}</button>; })}</nav>
       </div>
-      {stack.value.map((v, i) => { const V = VIEWS[v.v]; return <div class="layer" key={`${i}${v.v}${v.t?.k ?? v.id ?? ''}`} inert={i < top - 1}><V {...v} /></div>; })}
+      {stack.value.map((v, i) => { const V = VIEWS[v.v]; return <div class={v.v === 'filter' ? 'layer sheeted' : 'layer'} key={`${i}${v.v}${v.t?.k ?? v.id ?? ''}`} inert={i < top - 1}><V {...v} /></div>; })}
     </>
   );
 }
 const Update = () => (updateReady.value
-  ? <div class="update" role="status"><span>Une nouvelle version est prête.</span><button onClick={applyUpdate}>Mettre à jour</button></div>
+  ? <div class="update" role="status"><span>Nouvelle version</span><button onClick={applyUpdate}>Mettre à jour</button></div>
   : whatsNew.value && <div class="update" role="status"><span><b>À jour.</b> {whatsNew.value}</span><button onClick={() => { whatsNew.value = null; }}>OK</button></div>);
 const Toast = () => <div class="toast" role="status">{toast.value && <span>{toast.value}</span>}</div>;
 render(<><App /><Update /><Toast /></>, document.getElementById('app'));

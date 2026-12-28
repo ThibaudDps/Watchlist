@@ -16,18 +16,25 @@ const SEARCH = {
 };
 export const openUrl = (p, title, fallback) => SEARCH[p.n]?.(encodeURIComponent(title)) ?? fallback;
 
+const DAY = 864e5;
+const inCinema = (o) => {
+  const d = o?.cinema ?? o?.first;
+  return Boolean(d) && !o.digital && !('next' in o) && Date.parse(d) > Date.now() - 150 * DAY;
+};
+
 /** Où regarder, du plus simple au moins simple pour ces abonnements. */
-export function availability(prov, mine = []) {
+export function availability(prov, mine = [], out = null) {
   const incl = mergeProviders(prov?.incl);
   const names = new Set(mine.map((p) => p.n));
   const owned = incl.filter((p) => names.has(p.n));
   const paid = mergeProviders(prov?.paid);
-  const kind = owned.length ? 'owned' : incl.length ? 'other' : paid.length ? 'paid' : 'none';
+  const kind = owned.length ? 'owned' : incl.length ? 'other' : paid.length ? 'paid' : inCinema(out) ? 'cinema' : 'none';
   return { kind, owned, incl, paid };
 }
 export function availabilityLabel(a) {
-  if (a.kind === 'owned') return `Sur ${a.owned[0].n}`;
-  if (a.kind === 'other') return `Sur ${a.incl[0].n}`;
-  if (a.kind === 'paid') return 'En location ou achat';
-  return 'À trouver par soi-même';
+  if (a.kind === 'owned') return a.owned[0].n;
+  if (a.kind === 'other') return a.incl[0].n;
+  if (a.kind === 'paid') return 'Location';
+  if (a.kind === 'cinema') return 'Au cinéma';
+  return 'À trouver soi-même';
 }

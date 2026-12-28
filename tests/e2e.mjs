@@ -45,41 +45,51 @@ const step = (m) => console.log('✓', m);
 
 await A.goto(URL0); await A.tapText('Créer le groupe');
 await A.type('#name', 'Famille'); await A.type('#tmdb', 'k'); await A.tapText('Créer');
-await A.see('Qui es-tu'); await A.type('#prenom', 'Ana'); await A.tapText('Entrer'); await A.see('au moins deux');
+await A.see('Qui es-tu'); await A.type('#prenom', 'Ana'); await A.tapText('Entrer'); await A.see('On regarde quoi');
 const link = A.url(); assert.match(link, /#g=[A-Za-z0-9]{22}$/); step('groupe créé, code dans le lien');
 
 await B.goto(URL0); await B.tapText('invitation'); await B.type('#code', link); await B.tapText('Rejoindre');
-await B.see('Ana'); await B.type('#prenom', 'Bea'); await B.tapText('Entrer'); await A.see('Choisir avec Bea'); step('invitation collée, membre synchronisé');
+await B.see('Ana'); await B.type('#prenom', 'Bea'); await B.tapText('Entrer'); await A.tapText('Match', 'nav button'); await A.waitForSelector('.duo button'); step('invitation collée, membre synchronisé');
 
 await A.tapText('Groupe et profil'); await A.tapText('Netflix'); await A.goBack(); await wait(200);
-await A.tapText('Explorer'); await A.tapText('Film 0'); await A.see('Paul Voix'); await A.see('12 février 2020'); await A.see('Déconseillé aux moins de 12 ans'); await A.see('Corée du Sud'); await A.see('Compo'); await A.see('Saga Test'); await A.see('dans tes abonnements'); await A.see('AlloCiné'); await A.see('Anne Doublure');
+await A.tapText('Explorer', 'nav button'); await A.see('Nouveautés'); await A.tapText('Voir plus'); await A.tapText('Film 0', '.open'); await A.see('Paul Voix'); await A.tapText('Détails'); await A.see('12 février 2020'); await A.see('12 ans et plus'); await A.see('Corée du Sud'); await A.see('Compo'); await A.see('Saga Test'); await A.see('ton abo'); await A.see('AlloCiné'); await A.see('Anne Doublure');
 step('fiche : voix, dates, équipe, saga, plateforme, liens');
 await A.tapText('Recommander'); await A.tapText('Bea', '.pick button'); await A.type('#mot', 'Fonce'); await A.tapText('Envoyer'); await A.tapText('Terminé'); await A.goBack();
-await B.waitForSelector('nav i'); await B.tapText('Recos'); await B.see('Fonce'); await B.tapText('À voir', '.reco button'); await wait(300);
+await B.waitForSelector('nav i'); await B.tapText('Recos'); await B.see('Fonce'); await B.tapText('À voir : Film 0', '.reco button'); await wait(300);
 await A.tapText('Recos', 'nav button'); await A.tapText('Envoyées'); await A.see('veut le voir'); step('reco reçue en direct, réaction visible par l’expéditeur');
 
-await B.tapText('Ce soir', 'nav button'); await B.tapText('Choisir avec Ana'); await B.see('1 sur');
+await A.tapText('Explorer', 'nav button'); await A.tapText('Vu : Film 5', '.grid button'); await wait(300);
+await B.tapText('Match', 'nav button'); await B.tapText('Lancer'); await B.see('1 sur');
 const first = await B.$eval('.card:not(.under) h2', (h) => h.textContent); assert.equal(first, 'Film 0');
-await A.tapText('Ce soir', 'nav button'); await A.tapText('À toi de choisir');
+assert.ok(!(await fetch(`http://127.0.0.1:8085/v1/projects/demo-watchlist/databases/(default)/documents/groups/${link.slice(-22)}/nights`).then((r) => r.json())).documents[0].fields.deck.stringValue.includes('m105'), 'titre déjà vu dans le paquet');
+await A.tapText('Match', 'nav button'); await A.see("Bea t'invite"); await A.tapText('Jouer');
 await A.click('.votes .no'); await wait(200); await A.click('.votes .undo'); await wait(200); assert.equal(await A.$eval('.card:not(.under) h2', (h) => h.textContent), 'Film 0');
 await A.click('.votes .yes'); await wait(300);
 const box = await (await B.$('.card:not(.under)')).boundingBox(), x = box.x + box.width / 2, y = box.y + 200;
 await B.mouse.move(x, y); await B.mouse.down(); await B.mouse.move(x + 60, y, { steps: 4 }); await B.mouse.move(x + 150, y, { steps: 4 }); await B.mouse.up();
-await A.see('Ça matche'); await B.see('Ça matche'); await A.tapText('On regarde ça'); await B.see('réglé'); step('envie en première carte, annulation, glissé, match et choix en direct des deux côtés');
+await A.see('un match'); await B.see('un match'); await A.tapText('On regarde ça'); await B.see('choisi'); step('invitation, titre vu écarté, envie en première carte, annulation, glissé, match et choix en direct des deux côtés');
 
-await B.reload(); await B.see('Watchlist'); await B.evaluate(() => navigator.serviceWorker.ready.then(() => 1)); await B.reload(); await B.see('ce soir'); await wait(500);
+await B.reload(); await B.see('Watchlist'); await B.evaluate(() => navigator.serviceWorker.ready.then(() => 1)); await B.reload(); await B.see('On regarde quoi'); await wait(500);
 await B.setOfflineMode(true); s.close(); s.closeAllConnections();
-await B.reload(); await B.see('Hors ligne'); await B.tapText('Biblio'); await B.tapText('À voir', '.seg button'); await B.tapText('Film 0'); await B.see('Synopsis 0'); await B.tapText('Vu', '.mine button'); await wait(300);
+await B.reload(); await B.see('Hors ligne'); await B.tapText('Biblio', 'nav button'); await B.tapText('À voir', '.seg button'); await B.tapText('Film 0', '.open'); await B.see('Synopsis 0'); await B.tapText('Vu', '.mine button'); await wait(300);
 step('hors ligne : ouverture, bibliothèque, fiche déjà vue, modification');
 const s2 = await serve(dir, PORT); await B.setOfflineMode(false); 
-await A.goBack(); await wait(200); await A.tapText('Biblio'); await A.tapText('Bea', '.chip');
+await A.goBack(); await wait(200); await A.tapText('Biblio', 'nav button'); await A.tapText('Bea', '.chip');
 await A.waitForFunction(() => /Vus\s+1/.test(document.querySelector('main').innerText), { timeout: 20000 }).catch(async (e) => { console.log(await A.$eval("main", (m) => m.innerText), await B.evaluate(() => document.body.innerText.slice(0, 200))); throw e; }); step('retour du réseau : la modification arrive chez l’autre');
 
 dir.v = '/tmp/wl-2'; await B.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-await B.see('Une nouvelle version est prête', 15000); await B.screenshot({ path: '/tmp/s/maj.png' });
+await B.see('Nouvelle version', 15000); await B.screenshot({ path: '/tmp/s/maj.png' });
 await B.tapText('Mettre à jour'); await B.see('Nouveauté de test', 15000); await B.see('Watchlist'); assert.ok(!(await B.evaluate(() => document.body.innerText)).includes('Qui es-tu'));
 step('mise à jour : message, bascule, nouveautés, identité conservée');
 
+// Données de la première version : session sans date de fin, entrées sans note TMDB.
+{
+  const g = link.slice(-22), st = (v) => ({ stringValue: v }), t = JSON.stringify([{ k: 'm100', ti: 'Film 0', y: 2020, p: null, g: [35] }]);
+  const ids = Object.keys((await fetch(`http://127.0.0.1:8085/v1/projects/demo-watchlist/databases/(default)/documents/groups/${g}`).then((r) => r.json())).fields.members.mapValue.fields);
+  const r = await fetch(`http://127.0.0.1:8085/v1/projects/demo-watchlist/databases/(default)/documents/groups/${g}/nights?documentId=ancienne`, { method: 'POST', body: JSON.stringify({ fields: { by: st(ids[0]), film: { booleanValue: true }, at: { integerValue: String(Date.now()) }, pick: { nullValue: null }, votes: { mapValue: { fields: {} } }, who: { arrayValue: { values: ids.map(st) } }, deck: st(t) } }) });
+  assert.equal(r.status, 200);
+  await A.tapText('Match', 'nav button'); await A.waitForFunction(() => /jouer/i.test(document.querySelector('main').innerText)); step('ancienne session toujours lisible');
+}
 const base = 'http://127.0.0.1:8085/v1/projects/demo-watchlist/databases/(default)/documents';
 assert.equal((await fetch(`${base}/groups`)).status, 403);
 assert.equal((await fetch(`${base}/groups/abc`)).status, 403);

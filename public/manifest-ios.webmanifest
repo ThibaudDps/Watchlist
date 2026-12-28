@@ -5,8 +5,8 @@
  "description": "Films et séries, à plusieurs.",
  "lang": "fr",
  "display": "standalone",
- "background_color": "#2a0d1b",
- "theme_color": "#2a0d1b",
+ "background_color": "#14141c",
+ "theme_color": "#14141c",
  "icons": [
   {
    "src": "icon-192.png",
