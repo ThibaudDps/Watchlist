@@ -35,8 +35,8 @@ export const ALL = RAW.split('\n').map((l) => {
 });
 // Deux fiches détaillées, pour montrer le format complet.
 const FULL = {
-  m27205: { out: { first: '2010-07-16', cinema: '2010-07-21' }, team: [['Scénario', ['Christopher Nolan']], ['Musique', ['Hans Zimmer']], ['Image', ['Wally Pfister']], ['Production', ['Legendary Pictures', 'Syncopy']]], countries: ['US', 'GB'], lang: 'en' },
-  t66732: { out: { first: '2016-07-15' }, status: 'Ended', team: [['Diffuseur', ['Netflix']]], countries: ['US'], lang: 'en', eps: 42, parts: [[8, 2016], [9, 2017], [8, 2019], [9, 2022], [8, 2025]].map(([eps, y], i) => ({ n: i + 1, eps, d: `${y}-01-01` })) },
+  m27205: { vote: 8.4, out: { first: '2010-07-16', cinema: '2010-07-21' }, team: [['Scénario', ['Christopher Nolan']], ['Musique', ['Hans Zimmer']], ['Image', ['Wally Pfister']], ['Production', ['Legendary Pictures', 'Syncopy']]], countries: ['US', 'GB'], lang: 'en' },
+  t66732: { vote: 8.6, out: { first: '2016-07-15' }, status: 'Ended', team: [['Diffuseur', ['Netflix']]], countries: ['US'], lang: 'en', eps: 42, parts: [[8, 2016], [9, 2017], [8, 2019], [9, 2022], [8, 2025]].map(([eps, y], i) => ({ n: i + 1, eps, d: `${y}-01-01` })) },
 };
 ALL.forEach((t) => Object.assign(t, FULL[t.k]));
 const by = (k) => ALL.find((t) => t.k === k);

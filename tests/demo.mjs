@@ -8,7 +8,7 @@ await p.evaluate(() => scrollTo(0, 720)); await p.tapText('Vu : Get Out'); await
 await p.tapText('Genre'); await wait(300); await shot('3-filtre'); await p.tapText('Comédie', '.panel button'); await wait(300); if (await p.$('.panel')) throw new Error('filtre resté ouvert');
 await p.tapText('Séries', '.kinds button'); await wait(300); await p.tapText('Au cinéma', '.kinds button'); await p.see('Bientôt'); await p.evaluate(() => scrollTo(0, 0)); await wait(200); await shot('4-cinema'); await overflow('cinéma');
 await p.tapText('Chercher'); await p.type('#recherche', 'inception'); await wait(700); await p.tapText('Inception', '.screen .open'); await p.see('Damien Ferrette'); await wait(300); await shot('5-fiche');
-await p.tapText('Vu', '.mine button'); await p.tapText('4 sur 5'); await p.evaluate(() => { document.querySelector('.title').scrollTop = 640; }); await wait(200); await shot('6-fiche-bas');
+await p.tapText('Vu', '.acts button'); await p.tapText('4 sur 5'); await p.evaluate(() => { document.querySelector('.title').scrollTop = 780; }); await wait(200); await shot('6-fiche-bas');
 await p.tapText('Recommander'); await p.tapText('Jade', '.pick button'); await wait(200); await shot('7-reco'); await p.tapText('Envoyer'); await p.see('Envoyé'); await p.tapText('Terminé');
 await p.goBack(); await p.goBack(); await wait(200);
 await p.tapText('Recos', 'nav button'); await wait(300); await shot('8-recos'); await overflow('recos');
@@ -19,6 +19,6 @@ for (let i = 0; i < 40; i++) {
   if (await p.$('.votes .yes')) await p.click('.votes .yes'); await wait(350);
 }
 await p.see('un match'); await wait(300); await shot('12-match'); await p.tapText('On regarde ça'); await p.see('choisi'); await wait(200); await shot('13-choisi');
-await p.goBack(); await wait(200); await p.tapText('Groupe et profil'); await wait(300); await shot('14-profil');
+await p.goBack(); await wait(200); await p.tapText('Groupe et profil'); await wait(300); await p.tapText('Changer'); await p.tapText('Chat', '.ava button'); await wait(200); await shot('14-profil'); await p.evaluate(() => { document.querySelector('.sheet').scrollTop = 900; }); await wait(150); await shot('15-profil-bas'); await overflow('profil');
 console.log('démo ok, erreurs :', p.errors);
 await b.close(); s.close();

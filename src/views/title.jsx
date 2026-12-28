@@ -1,10 +1,8 @@
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { cat, me, myLib, libs, others, members, setEntry, sendReco, open, back, replaceTop, who } from '../lib/store.js';
 import { availability, openUrl } from '../lib/providers.js';
 import { norm, sameRole } from '../lib/voices.js';
-import { Icon, Cover, Tile, Logo, RateInput, Stars, Avatar, useLoad, today, kind } from '../ui.jsx';
-
-export const STATES = { todo: 'À voir', doing: 'En cours', seen: 'Vu' };
+import { Icon, Cover, Tile, Logo, Public, RateInput, Stars, Avatar, useLoad, today } from '../ui.jsx';
 
 function Platforms({ d }) {
   const a = availability(d.prov, me.value?.plat, d.out);
@@ -87,26 +85,43 @@ function Saga({ d }) {
   return rest?.length > 0 && <section><h2>{d.saga.n}</h2><div class="rail">{rest.map((r) => <Tile key={r.k} t={r} mark={false} onClick={() => open({ v: 'title', t: r })} />)}</div></section>;
 }
 
-function Mine({ t }) {
-  const e = myLib.value[t.k];
-  const [note, setNote] = useState(e?.n ?? '');
-  const film = t.k[0] === 'm';
-  const set = (s) => {
-    if (e?.s === s) return setEntry(t, null);
-    setEntry(t, s === 'seen' ? { s, d: e?.d ?? today() } : { s, d: null });
-  };
+function Actions({ t }) {
+  const e = myLib.value[t.k], film = t.k[0] === 'm';
+  const set = (s) => { navigator.vibrate?.(15); setEntry(t, e?.s === s ? null : { s, d: s === 'seen' ? e?.d ?? today() : null }); };
+  const on = (s) => e?.s === s;
   return (
-    <div class="mine">
-      <div class={film ? 'seg two' : 'seg'}>
-        {Object.entries(STATES).filter(([s]) => !film || s !== 'doing').map(([s, n]) => <button key={s} aria-pressed={e?.s === s} onClick={() => set(s)}>{e?.s === s && <Icon n={s === 'seen' ? 'oeil' : s === 'todo' ? 'carteok' : 'play'} s={20} />}{n}</button>)}
-      </div>
-      {e && e.s !== 'todo' && <>
-        <RateInput r={e.r ?? 0} onRate={(r) => setEntry(t, { r })} />
-        <label class="field">Avis<textarea id="avis" rows="2" maxLength={400} value={note} placeholder="Un mot pour le groupe" onInput={(x) => setNote(x.target.value)} onBlur={() => note !== (e.n ?? '') && setEntry(t, { n: note.trim() })} /></label>
-        {e.s === 'seen' && <label class="field line">Vu le<input id="vu-le" type="date" max={today()} value={e.d ?? ''} onChange={(x) => setEntry(t, { d: x.target.value || null })} /></label>}
-      </>}
+    <div class="acts">
+      <button aria-pressed={on('seen')} onClick={() => set('seen')}><Icon n="oeil" />Vu</button>
+      {!film && <button aria-pressed={on('doing')} onClick={() => set('doing')}><Icon n="play" />En cours</button>}
+      <button aria-pressed={on('todo')} onClick={() => set('todo')}><Icon n={on('todo') ? 'carteok' : 'carteplus'} />À voir</button>
+      <button onClick={() => open({ v: 'reco', t })}><Icon n="recos" />Recommander</button>
     </div>
   );
+}
+function Review({ t }) {
+  const e = myLib.value[t.k];
+  const [note, setNote] = useState(e?.n ?? '');
+  return e && e.s !== 'todo' && (
+    <section class="mine"><h2>Ton avis</h2>
+      <RateInput r={e.r ?? 0} onRate={(r) => setEntry(t, { r })} />
+      <label class="field"><textarea id="avis" rows="2" maxLength={400} value={note} aria-label="Ton avis" placeholder="Un mot pour le groupe" onInput={(x) => setNote(x.target.value)} onBlur={() => note !== (e.n ?? '') && setEntry(t, { n: note.trim() })} /></label>
+      {e.s === 'seen' && <label class="field line">Vu le<input id="vu-le" type="date" max={today()} value={e.d ?? ''} onChange={(x) => setEntry(t, { d: x.target.value || null })} /></label>}
+    </section>
+  );
+}
+
+/** Barre du bas : ouvre la plateforme quand il y en a une, sinon dit simplement où en est le titre. */
+function Watch({ d }) {
+  if (!d) return <div class="watch off">…</div>;
+  const a = availability(d.prov, me.value?.plat, d.out), p = a.owned[0] ?? a.incl[0];
+  const href = p ? openUrl(p, d.ti, d.prov.link) : a.kind === 'paid' ? d.prov.link : null;
+  const text = p ? `Regarder sur ${p.n}` : { paid: 'Louer ou acheter', cinema: 'Au cinéma', none: 'À trouver soi-même' }[a.kind];
+  return href ? <a class="watch" href={href} target="_blank" rel="noreferrer">{text}</a> : <div class="watch off">{text}</div>;
+}
+function Art({ d, t, err }) {
+  if (!d && !err) return <div class="art" />;
+  const src = d?.art ?? d?.p ?? t.p;
+  return <div class="art"><Cover t={{ ...t, p: src }} w={780} eager /></div>;
 }
 
 function Circle({ t }) {
@@ -122,17 +137,29 @@ export function TitleView({ t }) {
   const [d, err, retry] = useLoad(() => cat.details(t.k), [t.k]);
   const x = d ?? t;
   const len = d?.min ? (d.min > 59 ? `${Math.floor(d.min / 60)} h ${String(d.min % 60).padStart(2, '0')}` : `${d.min} min`) : d?.seasons ? `${d.seasons} saison${d.seasons > 1 ? 's' : ''}` : null;
-  const stats = [['Genre', d?.genres[0]], [t.k[0] === 'm' ? 'Durée' : 'Format', len], ['Note', d?.vote && `${String(d.vote).replace('.', ',')}/10`], ['Année', x.y]].filter(([, v]) => v).slice(0, 3);
+  const box = useRef(), more = useRef();
+  const e = myLib.value[t.k];
   return (
-    <article class="screen title">
-      <header class="bar"><button class="round" onClick={back} aria-label="Retour"><Icon n="dos" /></button><button class="round hot" onClick={() => open({ v: 'reco', t: x })} aria-label="Recommander"><Icon n="recos" /></button></header>
-      <div class="hero"><Cover t={x} w={500} eager /><ul>{stats.map(([n, v]) => <li key={n}><span>{n}</span><b>{v}</b></li>)}</ul></div>
-      <div class="head"><h1>{x.ti}</h1><p class="soft">{[kind(t), x.y, d?.by[0]].filter(Boolean).join(' · ')}</p></div>
-      <Mine key={t.k} t={x} />
+    <div class="film">
+      <article class="screen title" ref={box}>
+        <header class="float"><button onClick={back} aria-label="Fermer"><Icon n="croix" s={20} /></button></header>
+        <div class="first">
+          <Art d={d} t={t} err={err} />
+          <h1>{x.ti}</h1>
+          <p class="soft">{[x.y, d?.by[0]].filter(Boolean).join(' · ')}</p>
+          {len && <p class="len">{len}</p>}
+          {d?.vote && <Public v={d.vote} />}
+          {d?.genres.length > 0 && <ul class="tags">{d.genres.slice(0, 3).map((g) => <li key={g}>{g}</li>)}</ul>}
+          <Actions t={x} />
+          {e?.s === 'seen' && !e.r && <RateInput r={0} onRate={(r) => setEntry(x, { r })} />}
+          <button class="down" onClick={() => more.current.scrollIntoView({ behavior: 'smooth' })} aria-label="Voir la fiche complète"><Icon n="bas" /></button>
+        </div>
+        <div class="rest" ref={more}>
       {err && <div class="empty"><h2>Hors ligne</h2><button class="ghost" onClick={retry}>Réessayer</button></div>}
       {d && <>
-        <Platforms d={d} />
         {d.ov && <section><h2>Synopsis</h2><p>{d.ov}</p></section>}
+        <Platforms d={d} />
+        <Review key={t.k} t={x} />
         <Circle t={t} />
         <Cast d={d} />
         <Facts d={d} />
@@ -140,7 +167,10 @@ export function TitleView({ t }) {
         {d.saga && <Saga d={d} />}
         {d.recs.length > 0 && <section><h2>Similaires</h2><div class="rail">{d.recs.map((r) => <Tile key={r.k} t={r} mark={false} onClick={() => open({ v: 'title', t: r })} />)}</div></section>}
       </>}
-    </article>
+        </div>
+      </article>
+      <Watch d={d} />
+    </div>
   );
 }
 

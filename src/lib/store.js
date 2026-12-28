@@ -74,7 +74,10 @@ export async function join(text) {
   await start();
   return true;
 }
-export function leave() { api?.stop(); gid.value = null; meId.value = null; group.value = null; error.value = null; save({}); history.replaceState(null, '', location.pathname); }
+export function leave() {
+  api?.stop();
+  batch(() => { gid.value = null; meId.value = null; group.value = null; error.value = null; libs.value = {}; recos.value = []; nights.value = []; stack.value = []; tab.value = 'explorer'; });
+  save({}); history.replaceState(null, '', location.pathname); }
 export function addMe(name) {
   const id = `u${rnd(8)}`, used = members.value.map((m) => m.color);
   const color = [0, 1, 2, 3, 4, 5].find((c) => !used.includes(c)) ?? 0;

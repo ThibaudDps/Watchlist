@@ -76,12 +76,13 @@ export const platforms = () => cached('platforms', 7 * D, async () => {
     .map((p) => ({ id: p.provider_id, n: p.provider_name.replace(/^Amazon Prime Video$/, 'Prime Video'), l: p.logo_path }));
 });
 
-export const details = (k) => cached(`d2:${k}`, D, async () => {
+export const details = (k) => cached(`d3:${k}`, D, async () => {
   const film = k[0] === 'm', id = k.slice(1), path = `/${film ? 'movie' : 'tv'}/${id}`;
   const credits = film ? 'credits' : 'aggregate_credits';
   const r = await tmdb(path, {
-    append_to_response: `${credits},external_ids,watch/providers,videos,recommendations,keywords,${film ? 'release_dates' : 'content_ratings'}`,
+    append_to_response: `${credits},external_ids,watch/providers,videos,recommendations,images,${film ? 'release_dates' : 'content_ratings'}`,
     include_video_language: 'fr,en',
+    include_image_language: 'null', // images sans texte : le titre est posé par-dessus
   });
   if (!r.overview) r.overview = (await tmdb(path, { language: 'en-US' }).catch(() => ({}))).overview ?? '';
   const fr = r['watch/providers']?.results?.FR ?? {};
@@ -96,6 +97,7 @@ export const details = (k) => cached(`d2:${k}`, D, async () => {
   return {
     ...toRef(r, film ? 'movie' : 'tv'),
     orig: film ? r.original_title : r.original_name,
+    art: r.images?.posters?.[0]?.file_path ?? null,
     bg: r.backdrop_path,
     genres: r.genres.map((g) => g.name),
     ov: r.overview,

@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { DEMO, cat, group, gid, me, members, addMe, saveMe, saveGroup, createGroup, join, leave, back, say } from '../lib/store.js';
+import { AVATARS } from '../avatars.jsx';
 import { Icon, Avatar, Logo, useLoad } from '../ui.jsx';
 
 const link = () => `${location.origin}${location.pathname}#g=${gid.value}`;
@@ -48,24 +49,33 @@ export function WhoAreYou() {
 
 export function MeView() {
   const [plats, err] = useLoad(cat.platforms, []);
-  const [name, setName] = useState(me.value.name), [keys, setKeys] = useState({ tmdb: group.value.tmdb ?? '' }), [sure, setSure] = useState(false);
+  const [name, setName] = useState(me.value.name), [keys, setKeys] = useState({ tmdb: group.value.tmdb ?? '' }), [sure, setSure] = useState(false), [faces, setFaces] = useState(false);
   const mine = me.value.plat ?? [], has = (p) => mine.some((x) => x.n === p.n);
   const ios = /iPhone|iPad/.test(navigator.userAgent), app = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const m = me.value;
   return (
     <div class="screen sheet"><header class="bar"><button class="round" onClick={back} aria-label="Fermer"><Icon n="croix" /></button></header>
-      <h1>{group.value.name}</h1>
-      <ul class="people">{members.value.map((m) => <li key={m.id}><Avatar m={m} /><div><b>{m.name}</b></div></li>)}</ul>
-      {!DEMO && <button class="big" onClick={invite}><Icon n="recos" />Inviter</button>}
-      {!DEMO && <p class="soft">Lien privé, à garder entre vous.</p>}
-      <label class="field">Ton prénom<input id="mon-prenom" value={name} maxLength={20} onInput={(e) => setName(e.target.value)} onBlur={() => name.trim() && name !== me.value.name && saveMe({ name: name.trim() })} /></label>
-      <section><h2>Tes abos</h2>
+      <section class="you">
+        <button class="face" aria-expanded={faces} aria-label="Changer d'avatar" onClick={() => setFaces(!faces)}><Avatar m={m} s={88} /><small>{faces ? 'Terminé' : 'Changer'}</small></button>
+        {faces && <div class="faces-pick">
+          <div class="swatches" role="group" aria-label="Couleur">{[0, 1, 2, 3, 4, 5].map((c) => <button key={c} class={`c${c}`} aria-label={`Couleur ${c + 1}`} aria-pressed={m.color % 6 === c} onClick={() => saveMe({ color: c })} />)}</div>
+          <div class="ava" role="group" aria-label="Avatar">{[[null, ['Initiale']], ...Object.entries(AVATARS)].map(([id, [n]]) => <button key={n} aria-label={n} aria-pressed={(m.av ?? null) === id} onClick={() => saveMe({ av: id })}><Avatar m={{ ...m, av: id }} s={56} /></button>)}</div>
+        </div>}
+        <label class="field">Prénom<input id="mon-prenom" value={name} maxLength={20} onInput={(e) => setName(e.target.value)} onBlur={() => name.trim() && name !== m.name && saveMe({ name: name.trim() })} /></label>
+      </section>
+      <section><h2>Mes abos</h2>
         <p class="chips">{(plats ?? mine).map((p) => <button key={p.n} class="chip" aria-pressed={has(p)} onClick={() => saveMe({ plat: has(p) ? mine.filter((x) => x.n !== p.n) : [...mine, p] })}><Logo p={p} />{p.n}</button>)}</p>
-        {err && <p class="soft">La liste complète revient avec le réseau.</p>}</section>
-      {!DEMO && !app && <section><h2>Installer Watchlist</h2><p>{ios ? 'Dans Safari : bouton Partager, puis « Sur l’écran d’accueil ».' : 'Dans Chrome : menu, puis « Ajouter à l’écran d’accueil ».'}</p></section>}
-      {!DEMO && <details><summary>Réglages du groupe</summary>
+        {err && <p class="soft">Liste complète au retour du réseau</p>}</section>
+      <section><h2>Mon groupe</h2>
+        <p class="soft">{group.value.name}</p>
+        <ul class="people">{members.value.map((x) => <li key={x.id}><Avatar m={x} /><b>{x.name}</b>{x.id === m.id && <span class="soft">toi</span>}</li>)}</ul>
+        {!DEMO && <><button class="big" onClick={invite}>Inviter</button>
+          {sure ? <div class="leave" role="alert"><p>Quitter sur ce téléphone ? Tes listes restent dans le groupe. Il faudra le lien d'invitation pour revenir.</p><button class="ghost" onClick={() => setSure(false)}>Rester</button><button class="ghost bad" onClick={leave}>Quitter</button></div>
+            : <button class="ghost bad" onClick={() => setSure(true)}>Quitter le groupe</button>}</>}</section>
+      {!DEMO && <details class="fold"><summary>Réglages<Icon n="bas" /></summary>
         <label class="field">Clé TMDB<input id="k-tmdb" value={keys.tmdb} autocomplete="off" onInput={(e) => setKeys({ ...keys, tmdb: e.target.value })} /></label>
-        <button class="ghost" onClick={() => { saveGroup({ tmdb: keys.tmdb.trim() }); say('Réglages enregistrés'); }}>Enregistrer</button>
-        <button class="link" onClick={() => (sure ? leave() : setSure(true))}>{sure ? 'Confirmer : quitter sur ce téléphone' : 'Quitter le groupe sur ce téléphone'}</button></details>}
+        <button class="ghost" onClick={() => { saveGroup({ tmdb: keys.tmdb.trim() }); say('Enregistré'); }}>Enregistrer</button>
+        {!app && <p class="soft">{ios ? 'Installer : dans Safari, Partager puis « Sur l’écran d’accueil ».' : 'Installer : menu de Chrome, puis « Ajouter à l’écran d’accueil ».'}</p>}</details>}
       <footer class="soft">{DEMO ? 'Démo : les titres sont réels, les plateformes, les avis et les membres sont des exemples.' : <><img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB" width="90" onError={(e) => { e.target.hidden = true; }} /><br />This product uses the TMDB API but is not endorsed or certified by TMDB. Plateformes : JustWatch. Voix françaises : Wikipédia.</>}</footer>
     </div>
   );

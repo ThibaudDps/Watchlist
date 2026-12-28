@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { cat, me, myLib, setEntry, who } from './lib/store.js';
+import { AVATARS } from './avatars.jsx';
 import { availability, availabilityLabel } from './lib/providers.js';
 
 const PATHS = {
@@ -23,13 +24,15 @@ export const Star = ({ on }) => (
   <svg width="1em" height="1em" viewBox="0 0 24 24" class={on ? 'star on' : 'star'} aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z" /></svg>
 );
 export const Stars = ({ r }) => <span class="stars" role="img" aria-label={`${r} sur 5`}>{[1, 2, 3, 4, 5].map((i) => <Star key={i} on={i <= r} />)}</span>;
+/** Note du public sur 10, rendue sur 5 étoiles au dixième près. */
+export const Public = ({ v }) => <p class="public" role="img" aria-label={`Note du public : ${v} sur 10`}><span>{[1, 2, 3, 4, 5].map((i) => <Star key={i} />)}<i style={`width:${v * 10}%`}>{[1, 2, 3, 4, 5].map((i) => <Star key={i} on />)}</i></span>{String(v).replace('.', ',')}</p>;
 export const RateInput = ({ r, onRate }) => (
   <div class="rate" role="group" aria-label="Ta note">
     {[1, 2, 3, 4, 5].map((i) => <button key={i} type="button" aria-label={`${i} sur 5`} aria-pressed={i === r} onClick={() => onRate(i === r ? 0 : i)}><Star on={i <= r} /></button>)}
   </div>
 );
 
-export const Avatar = ({ m, s = 36 }) => <span class={`avatar c${m.color % 6}`} style={`width:${s}px;height:${s}px;font-size:${s * 0.45}px`} aria-hidden="true">{(m.name[0] ?? '?').toUpperCase()}</span>;
+export const Avatar = ({ m, s = 36 }) => <span class={`avatar c${m.color % 6}`} style={`width:${s}px;height:${s}px;font-size:${s * 0.45}px`} aria-hidden="true">{AVATARS[m.av] ? <svg viewBox="0 0 48 48" width="100%" height="100%">{AVATARS[m.av][1]}</svg> : (m.name[0] ?? '?').toUpperCase()}</span>;
 export const Faces = ({ ids, s = 28 }) => <span class="faces">{ids.map((id) => <Avatar key={id} m={who(id)} s={s} />)}</span>;
 
 const hash = (s) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);

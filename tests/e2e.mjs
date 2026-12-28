@@ -23,7 +23,7 @@ function mock(u) {
   if (p === '/watch/providers/movie') return { results: [{ provider_id: 8, provider_name: 'Netflix', logo_path: null, display_priorities: { FR: 1 } }] };
   if (/^\/movie\/\d+$/.test(p)) {
     const i = +p.split('/')[2] - 100;
-    return { ...films[i], genres: [{ id: 35, name: 'Comédie' }], overview: `Synopsis ${i}`, runtime: 95, vote_count: 500, vote_average: 7.44, homepage: '', status: 'Released', original_language: 'ko', production_countries: [{ iso_3166_1: 'KR' }], belongs_to_collection: { id: 7, name: 'Saga Test' }, release_dates: { results: [{ iso_3166_1: 'FR', release_dates: [{ type: 3, certification: '12', release_date: '2020-02-12T00:00:00.000Z' }] }] }, videos: { results: [] }, recommendations: { results: [] },
+    return { ...films[i], genres: [{ id: 35, name: 'Comédie' }], overview: `Synopsis ${i}`, runtime: 95, vote_count: 500, vote_average: 7.44, homepage: '', status: 'Released', images: { posters: [{ file_path: '/sans-texte.jpg' }] }, original_language: 'ko', production_countries: [{ iso_3166_1: 'KR' }], belongs_to_collection: { id: 7, name: 'Saga Test' }, release_dates: { results: [{ iso_3166_1: 'FR', release_dates: [{ type: 3, certification: '12', release_date: '2020-02-12T00:00:00.000Z' }] }] }, videos: { results: [] }, recommendations: { results: [] },
       credits: { crew: [{ job: 'Director', name: 'Réal' }, { job: 'Original Music Composer', name: 'Compo' }], cast: [{ name: 'Jean Test', character: 'Marc', profile_path: null }] }, external_ids: { imdb_id: 'tt1', wikidata_id: 'Q1' }, 'watch/providers': { results: prov(i) } };
   }
   return { results: films };
@@ -51,8 +51,8 @@ const link = A.url(); assert.match(link, /#g=[A-Za-z0-9]{22}$/); step('groupe cr
 await B.goto(URL0); await B.tapText('invitation'); await B.type('#code', link); await B.tapText('Rejoindre');
 await B.see('Ana'); await B.type('#prenom', 'Bea'); await B.tapText('Entrer'); await A.tapText('Match', 'nav button'); await A.waitForSelector('.duo button'); step('invitation collée, membre synchronisé');
 
-await A.tapText('Groupe et profil'); await A.tapText('Netflix'); await A.goBack(); await wait(200);
-await A.tapText('Explorer', 'nav button'); await A.see('Nouveautés'); await A.tapText('Voir plus'); await A.tapText('Film 0', '.open'); await A.see('Paul Voix'); await A.tapText('Détails'); await A.see('12 février 2020'); await A.see('12 ans et plus'); await A.see('Corée du Sud'); await A.see('Compo'); await A.see('Saga Test'); await A.see('ton abo'); await A.see('AlloCiné'); await A.see('Anne Doublure');
+await A.tapText('Groupe et profil'); await A.tapText('Netflix'); await A.tapText('Changer'); await A.tapText('Robot'); await B.waitForSelector('.duo .avatar svg, .avatar svg', { timeout: 3000 }).catch(() => {}); await A.goBack(); await wait(200);
+await A.tapText('Explorer', 'nav button'); await A.see('Nouveautés'); await A.tapText('Voir plus'); await A.tapText('Film 0', '.open'); await A.see('Paul Voix'); await A.tapText('Détails'); await A.see('12 février 2020'); await A.see('12 ans et plus'); await A.see('Corée du Sud'); await A.see('Compo'); await A.see('Saga Test'); await A.see('ton abo'); await A.see('Regarder sur Netflix'); assert.match(await A.$eval('a.watch', (a) => a.href), /netflix\.com/); await A.see('AlloCiné'); await A.see('Anne Doublure');
 step('fiche : voix, dates, équipe, saga, plateforme, liens');
 await A.tapText('Recommander'); await A.tapText('Bea', '.pick button'); await A.type('#mot', 'Fonce'); await A.tapText('Envoyer'); await A.tapText('Terminé'); await A.goBack();
 await B.waitForSelector('nav i'); await B.tapText('Recos'); await B.see('Fonce'); await B.tapText('À voir : Film 0', '.reco button'); await wait(300);
@@ -71,7 +71,7 @@ await A.see('un match'); await B.see('un match'); await A.tapText('On regarde ç
 
 await B.reload(); await B.see('Watchlist'); await B.evaluate(() => navigator.serviceWorker.ready.then(() => 1)); await B.reload(); await B.see('On regarde quoi'); await wait(500);
 await B.setOfflineMode(true); s.close(); s.closeAllConnections();
-await B.reload(); await B.see('Hors ligne'); await B.tapText('Biblio', 'nav button'); await B.tapText('À voir', '.seg button'); await B.tapText('Film 0', '.open'); await B.see('Synopsis 0'); await B.tapText('Vu', '.mine button'); await wait(300);
+await B.reload(); await B.see('Hors ligne'); await B.tapText('Biblio', 'nav button'); await B.tapText('À voir', '.seg button'); await B.tapText('Film 0', '.open'); await B.see('Synopsis 0'); await B.tapText('Vu', '.acts button'); await wait(300);
 step('hors ligne : ouverture, bibliothèque, fiche déjà vue, modification');
 const s2 = await serve(dir, PORT); await B.setOfflineMode(false); 
 await A.goBack(); await wait(200); await A.tapText('Biblio', 'nav button'); await A.tapText('Bea', '.chip');
@@ -90,6 +90,7 @@ step('mise à jour : message, bascule, nouveautés, identité conservée');
   assert.equal(r.status, 200);
   await A.tapText('Match', 'nav button'); await A.waitForFunction(() => /jouer/i.test(document.querySelector('main').innerText)); step('ancienne session toujours lisible');
 }
+await A.tapText('Groupe et profil'); await A.tapText('Quitter le groupe'); await A.tapText('Rester'); await A.tapText('Quitter le groupe'); await A.tapText('Quitter', '.leave button'); await A.see('invitation'); await A.tapText('invitation'); await A.type('#code', link); await A.tapText('Rejoindre'); await A.see('Bea'); await A.tapText('Ana', '.pick button'); await A.see('On regarde quoi'); assert.ok(await A.$('.top .avatar svg')); step('avatar synchronisé, quitter puis revenir avec le lien');
 const base = 'http://127.0.0.1:8085/v1/projects/demo-watchlist/databases/(default)/documents';
 assert.equal((await fetch(`${base}/groups`)).status, 403);
 assert.equal((await fetch(`${base}/groups/abc`)).status, 403);
