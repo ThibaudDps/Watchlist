@@ -1,6 +1,7 @@
 // À chaque mise en ligne : ajouter une version en haut, avec des lignes courtes et sans jargon.
 // La modale de mise à jour affiche toutes les lignes ajoutées depuis la version installée.
 export const CHANGELOG = [
+  { v: '0.7.0', items: ['Match : une seule session par personne, sans fin', 'Tes matchs s\'affichent sous chaque prénom, les nouveaux en jaune', 'Les films déjà validés sont conservés'] },
   { v: '0.6.0', items: ['Touche un genre sur une fiche pour explorer ce genre', 'Icônes pleines dans la barre du bas', 'Mes abos : liste repliable dans le compte'] },
   { v: '0.5.1', items: ['Les filtres ne sortent plus de leur ligne quand on les fait défiler'] },
   { v: '0.5.0', items: ['Nouveau logo : une télé et un ticket', 'Nouveautés : plateformes, nom et note sur l\'affiche', 'Listes épurées, plateformes en haut à droite', 'Explorer s\'ouvre sur toutes les plateformes', 'Vu et À voir directement dans la biblio, avec Annuler'] },

@@ -15,6 +15,8 @@ const G = (g, ...p) => doc(db, 'groups', g, ...p);
 // Hors ligne, Firestore garde l'écriture et l'envoie au retour du réseau : on n'attend jamais sa promesse.
 const put = (ref, data, onError) => { setDoc(ref, data, { merge: true }).catch(onError); };
 
+const each = (o, fn) => Object.fromEntries(Object.entries(o ?? {}).map(([k, v]) => [k, fn(v)]));
+
 export function connect(gid, on) {
   const fail = (e) => on('error', e);
   const w = (ref, data) => put(ref, data, fail);
@@ -28,15 +30,15 @@ export function connect(gid, on) {
     }, fail),
     onSnapshot(query(collection(G(gid), 'recos'), orderBy('at', 'desc'), limit(100)), (s) =>
       on('recos', s.docs.map((d) => ({ ...d.data(), id: d.id, t: JSON.parse(d.data().t) }))), fail),
-    onSnapshot(query(collection(G(gid), 'nights'), orderBy('at', 'desc'), limit(12)), (s) =>
-      on('nights', s.docs.map((d) => ({ ...d.data(), id: d.id, deck: JSON.parse(d.data().deck) }))), fail),
+    onSnapshot(query(collection(G(gid), 'nights'), orderBy('at', 'desc'), limit(60)), (s) =>
+      on('nights', s.docs.map((d) => ({ ...d.data(), id: d.id, deck: JSON.parse(d.data().deck), cards: each(d.data().cards, JSON.parse) }))), fail),
   ];
   return {
     stop: () => off.forEach((f) => f()),
     group: (patch) => w(G(gid), patch),
     entry: (mid, k, e) => w(G(gid, 'libs', mid), { e: { [k]: e ? JSON.stringify(e) : deleteField() } }),
     reco: (id, r) => w(G(gid, 'recos', id), r.t ? { ...r, t: JSON.stringify(r.t) } : r),
-    night: (id, n) => w(G(gid, 'nights', id), n.deck ? { ...n, deck: JSON.stringify(n.deck) } : n),
+    night: (id, n) => w(G(gid, 'nights', id), { ...n, deck: JSON.stringify(n.deck), ...(n.cards && { cards: each(n.cards, JSON.stringify) }) }),
   };
 }
 export const createGroup = (gid, data) => setDoc(G(gid), data);

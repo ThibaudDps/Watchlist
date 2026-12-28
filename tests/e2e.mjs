@@ -28,7 +28,7 @@ function mock(u) {
     return { ...films[i], genres: [{ id: 35, name: 'Comédie' }], overview: `Synopsis ${i}`, runtime: 95, vote_count: 500, vote_average: 7.44, homepage: '', status: 'Released', images: { posters: [{ file_path: '/sans-texte.jpg' }] }, original_language: 'ko', production_countries: [{ iso_3166_1: 'KR' }], belongs_to_collection: { id: 7, name: 'Saga Test' }, release_dates: { results: [{ iso_3166_1: 'FR', release_dates: [{ type: 3, certification: '12', release_date: '2020-02-12T00:00:00.000Z' }] }] }, videos: { results: [{ type: 'Trailer', iso_639_1: 'fr', site: 'YouTube', key: 'abc' }] }, recommendations: { results: [] },
       credits: { crew: [{ job: 'Director', name: 'Réal' }, { job: 'Original Music Composer', name: 'Compo' }], cast: [{ name: 'Jean Test', character: 'Marc', profile_path: null }] }, external_ids: { imdb_id: 'tt1', wikidata_id: 'Q1' }, 'watch/providers': { results: prov(i) } };
   }
-  return { results: films };
+  return { results: +(u.searchParams.get('page') ?? 1) > 2 ? [] : films };
 }
 const prep = async (b) => {
   const p = await phone(await b.createBrowserContext());
@@ -51,7 +51,7 @@ await A.see('Qui es-tu'); await A.type('#prenom', 'Ana'); await A.tapText('Entre
 const link = A.url(); assert.match(link, /#g=[A-Za-z0-9]{22}$/); step('groupe créé, code dans le lien');
 
 await B.goto(URL0); await B.tapText('invitation'); await B.type('#code', link); await B.tapText('Rejoindre');
-await B.see('Ana'); await B.type('#prenom', 'Bea'); await B.tapText('Entrer'); await A.tapText('Match', 'nav button'); await A.waitForSelector('.duo button'); step('invitation collée, membre synchronisé');
+await B.see('Ana'); await B.type('#prenom', 'Bea'); await B.tapText('Entrer'); await A.tapText('Match', 'nav button'); await A.waitForSelector('.duo .ghost'); step('invitation collée, membre synchronisé');
 
 await A.tapText('Groupe et profil'); await A.tapText('Netflix'); await A.tapText('Changer'); await A.tapText('Robot'); await B.waitForSelector('.duo .avatar svg, .avatar svg', { timeout: 3000 }).catch(() => {}); await A.goBack(); await wait(200);
 await A.tapText('Explorer', 'nav button'); await A.see('Nouveautés'); await A.tapText('Voir plus'); await A.tapText('Film 0', '.open'); await A.see('Paul Voix'); await A.tapText('Détails'); await A.see('12 février 2020'); await A.see('12 ans et plus'); await A.see('Corée du Sud'); await A.see('Compo'); await A.see('Saga Test'); await A.see('ton abo'); await A.see('Regarder sur Netflix'); assert.match(await A.$eval('.watch a.big', (a) => a.href), /netflix\.com/); assert.equal(await A.$eval('.watch a.ghost', (a) => a.href), 'https://www.youtube.com/watch?v=abc'); await A.see('AlloCiné'); await A.see('Anne Doublure');
@@ -61,22 +61,30 @@ await B.waitForSelector('nav i'); await B.tapText('Recos'); await B.see('Fonce')
 await A.tapText('Recos', 'nav button'); await A.tapText('Envoyées'); await A.see('veut le voir'); step('reco reçue en direct, réaction visible par l’expéditeur');
 
 await A.tapText('Explorer', 'nav button'); await A.tapText('Vu : Film 5', '.grid button'); await wait(300);
-await B.tapText('Match', 'nav button'); await B.tapText('Lancer'); await B.see('1 sur');
-const first = await B.$eval('.card:not(.under) h2', (h) => h.textContent); assert.equal(first, 'Film 0');
-assert.ok(!(await fetch(`http://127.0.0.1:8085/v1/projects/demo-watchlist/databases/(default)/documents/groups/${link.slice(-22)}/nights`).then((r) => r.json())).documents[0].fields.deck.stringValue.includes('m105'), 'titre déjà vu dans le paquet');
-await A.tapText('Match', 'nav button'); await A.see("Bea t'invite"); await A.tapText('Jouer');
-await A.click('.votes .no'); await wait(200); await A.click('.votes .undo'); await wait(200); assert.equal(await A.$eval('.card:not(.under) h2', (h) => h.textContent), 'Film 0');
-await A.click('.votes .yes'); await wait(300);
-const box = await (await B.$('.card:not(.under)')).boundingBox(), x = box.x + box.width / 2, y = box.y + 200;
-await B.mouse.move(x, y); await B.mouse.down(); await B.mouse.move(x + 60, y, { steps: 4 }); await B.mouse.move(x + 150, y, { steps: 4 }); await B.mouse.up();
-await A.see('un match'); await B.see('un match'); await A.tapText('On regarde ça'); await B.see('choisi'); step('invitation, titre vu écarté, envie en première carte, annulation, glissé, match et choix en direct des deux côtés');
+const front = (p) => p.$eval('.card:not(.under) h2', (h) => h.textContent);
+await B.tapText('Match', 'nav button'); await B.see('Pas encore de match'); await B.tapText('Swiper avec Ana'); await B.waitForSelector('.card h2');
+assert.equal(await front(B), 'Film 0'); await wait(600);
+const box = await (await B.$('.card:not(.under)')).boundingBox(), x = box.x + box.width / 2, y = box.y + 150;
+await B.mouse.move(x, y); await B.mouse.down(); await B.mouse.move(x + 60, y, { steps: 4 }); await B.mouse.move(x + 150, y, { steps: 4 }); await B.mouse.up(); await wait(400);
+await A.tapText('Match', 'nav button'); await A.tapText('Swiper avec Bea'); await A.waitForSelector('.card h2'); assert.equal(await front(A), 'Film 0');
+await A.click('.votes .no'); await wait(200); assert.notEqual(await front(A), 'Film 0'); await A.click('.votes .undo'); await wait(200); assert.equal(await front(A), 'Film 0');
+await A.click('.votes .yes'); await A.see('un match'); await B.see('un match'); await A.tapText('Continuer');
+// Tout passer : le titre vu par Ana ne doit jamais sortir, et la file s'arrête proprement.
+const seen = []; while (await A.$('.card:not(.under) h2')) { seen.push(await front(A)); await A.click('.votes .yes'); await wait(120); if (seen.length > 20) throw new Error('titres en double'); }
+assert.ok(!seen.includes('Film 5'), 'titre déjà vu proposé'); assert.equal(new Set(seen).size, seen.length); assert.equal(seen.length, 10); await A.see('tout passé');
+// Bea a quitté l'écran : le match suivant l'attend, signalé.
+await B.goBack(); await wait(200); await A.goBack(); await wait(200); await A.see('1 match');
+await B.tapText('Swiper avec Ana'); await B.waitForSelector('.card h2'); const two = await front(B); await B.click('.votes .yes'); await B.see('un match'); await B.tapText('Voir les 2 matchs'); assert.equal((await B.$$('.found .tile')).length, 2);
+await A.see('1 nouveau'); await A.see('2 matchs'); await A.waitForSelector('nav i'); assert.ok(two !== 'Film 5'); await B.goBack(); await wait(200);
+await A.tapText('Bea', '.sum'); await wait(300); await A.goBack(); await wait(200); assert.ok(!(await A.$('.sum em')), 'nouveau match encore signalé'); 
+step('match : duo unique, titre vu écarté, annulation, glissé, match en direct des deux côtés, nouveaux matchs signalés');
 
 await B.reload(); await B.see('Watchlist'); await B.evaluate(() => navigator.serviceWorker.ready.then(() => 1)); await B.reload(); await B.see('On regarde quoi'); await wait(500);
 await B.setOfflineMode(true); s.close(); s.closeAllConnections();
 await B.reload(); await B.see('Hors ligne'); await B.tapText('Biblio', 'nav button'); await B.tapText('À voir', '.kinds button'); await B.tapText('Film 0', '.open'); await B.see('Synopsis 0'); await B.tapText('Vu', '.acts button'); await wait(300);
 step('hors ligne : ouverture, bibliothèque, fiche déjà vue, modification');
 const s2 = await serve(dir, PORT); await B.setOfflineMode(false); 
-await A.goBack(); await wait(200); await A.tapText('Biblio', 'nav button'); await A.tapText('De qui'); await A.tapText('Bea', '.panel button');
+await A.tapText('Biblio', 'nav button'); await A.tapText('De qui'); await A.tapText('Bea', '.panel button');
 await A.waitForFunction(() => /Vu\s*1/.test(document.querySelector('main').innerText), { timeout: 20000 }).catch(async (e) => { console.log(await A.$eval("main", (m) => m.innerText), await B.evaluate(() => document.body.innerText.slice(0, 200))); throw e; }); step('retour du réseau : la modification arrive chez l’autre');
 
 dir.v = '/tmp/wl-2'; await B.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
@@ -84,13 +92,13 @@ await B.see('Nouvelle version', 15000); await B.see('Nouveauté de test'); await
 await B.tapText('Mettre à jour'); await wait(2500); await B.see('Watchlist'); assert.ok(!(await B.$('dialog[open]')), 'fenêtre remontrée après coup'); assert.equal(await B.evaluate(() => localStorage.version), '9.9.9'); assert.ok(!(await B.evaluate(() => document.body.innerText)).includes('Qui es-tu'));
 step('mise à jour : message, bascule, nouveautés, identité conservée');
 
-// Données de la première version : session sans date de fin, entrées sans note TMDB.
+// Une session d'avant 0.7 : ses « oui » rejoignent le duo.
 {
-  const g = link.slice(-22), st = (v) => ({ stringValue: v }), t = JSON.stringify([{ k: 'm100', ti: 'Film 0', y: 2020, p: null, g: [35] }]);
+  const g = link.slice(-22), st = (v) => ({ stringValue: v }), t = JSON.stringify([{ k: 'm777', ti: 'Ancien', y: 2020, p: null, g: [35] }]);
   const ids = Object.keys((await fetch(`http://127.0.0.1:8085/v1/projects/demo-watchlist/databases/(default)/documents/groups/${g}`).then((r) => r.json())).fields.members.mapValue.fields);
-  const r = await fetch(`http://127.0.0.1:8085/v1/projects/demo-watchlist/databases/(default)/documents/groups/${g}/nights?documentId=ancienne`, { method: 'POST', body: JSON.stringify({ fields: { by: st(ids[0]), film: { booleanValue: true }, at: { integerValue: String(Date.now()) }, pick: { nullValue: null }, votes: { mapValue: { fields: {} } }, who: { arrayValue: { values: ids.map(st) } }, deck: st(t) } }) });
+  const r = await fetch(`http://127.0.0.1:8085/v1/projects/demo-watchlist/databases/(default)/documents/groups/${g}/nights?documentId=ancienne`, { method: 'POST', body: JSON.stringify({ fields: { by: st(ids[0]), film: { booleanValue: true }, at: { integerValue: String(Date.now()) }, pick: { nullValue: null }, votes: { mapValue: { fields: Object.fromEntries(ids.map((i) => [i, { mapValue: { fields: { m777: { booleanValue: true } } } }])) } }, who: { arrayValue: { values: ids.map(st) } }, deck: st(t) } }) });
   assert.equal(r.status, 200);
-  await A.tapText('Match', 'nav button'); await A.waitForFunction(() => /jouer/i.test(document.querySelector('main').innerText)); step('ancienne session toujours lisible');
+  await A.tapText('Match', 'nav button'); await A.waitForSelector('.mini[aria-label^="Ancien"]'); step('ancienne session : validés conservés');
 }
 await A.tapText('Groupe et profil'); await A.tapText('Quitter le groupe'); await A.tapText('Rester'); await A.tapText('Quitter le groupe'); await A.tapText('Quitter', '.leave button'); await A.see('invitation'); await A.tapText('invitation'); await A.type('#code', link); await A.tapText('Rejoindre'); await A.see('Bea'); await A.tapText('Ana', '.pick button'); await A.see('On regarde quoi'); assert.ok(await A.$('.top .avatar svg')); step('avatar synchronisé, quitter puis revenir avec le lien');
 const base = 'http://127.0.0.1:8085/v1/projects/demo-watchlist/databases/(default)/documents';

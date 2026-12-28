@@ -1,6 +1,6 @@
 import { signal, computed, effect, batch } from '@preact/signals';
 import { firebaseConfig } from '../config.js';
-import { over, count } from './night.js';
+import { duoId, duoOf, matches } from './night.js';
 import * as real from './catalog.js';
 
 export const DEMO = import.meta.env.MODE === 'demo' || (!firebaseConfig.projectId && !import.meta.env.VITE_EMULATOR);
@@ -35,9 +35,9 @@ export const myLib = computed(() => libs.value[meId.value] ?? {});
 export const who = (id) => members.value.find((m) => m.id === id) ?? { id, name: '?', color: 0 };
 export const inbox = computed(() => recos.value.filter((r) => r.to.includes(meId.value)));
 export const unread = computed(() => inbox.value.filter((r) => !r.open?.[meId.value]).length);
-export const myNights = computed(() => nights.value.filter((n) => n.who.includes(meId.value)));
-
-export const invites = computed(() => myNights.value.filter((n) => n.by !== meId.value && !n.pick && !over(n) && Date.now() - n.at < 4 * 864e5 && !count(n, meId.value)));
+/** Un duo par membre du groupe, avec ses matchs. */
+export const duos = computed(() => others.value.map((m) => { const duo = duoOf(nights.value, meId.value, m.id); return { m, duo, ...matches(duo, libs.value) }; }));
+export const newMatches = computed(() => duos.value.reduce((n, d) => n + d.fresh.length, 0));
 
 let api = null;
 addEventListener('online', () => { online.value = true; });
@@ -96,9 +96,11 @@ export function sendReco(t, to, msg) {
   api.reco(rnd(12), { from: meId.value, to, t: slim(t), msg, at: Date.now(), open: {} });
 }
 export const openReco = (r) => r.open?.[meId.value] || api.reco(r.id, { open: { [meId.value]: true } });
-export function startNight(n) { const id = rnd(12); api.night(id, { ...n, by: meId.value, at: Date.now(), votes: {}, pick: null }); return id; }
-export const vote = (id, k, yes) => api.night(id, { votes: { [meId.value]: { [k]: yes } } });
-export const pick = (id, k) => api.night(id, { pick: k });
+// deck, film et pick ne servent plus : les versions d'avant 0.7 en ont besoin pour lire le document sans planter.
+const duoSet = (other, patch) => { const who = [meId.value, other].sort(); api.night(duoId(...who), { who, by: who[0], at: Date.now(), deck: [], film: true, pick: null, ...patch }); };
+/** yes : true, false, ou null pour annuler. */
+export const vote = (other, t, yes) => duoSet(other, { votes: { [meId.value]: { [t.k]: yes } }, ...(yes && { cards: { [t.k]: slim(t) } }) });
+export const markShown = (other, list) => list.length && duoSet(other, { vu: { [meId.value]: Object.fromEntries(list.map((t) => [t.k, Date.now()])) } });
 
 let tid;
 /** Message bref ; avec undo, un bouton « Annuler » et plus de temps pour le toucher. */

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { parseLine, norm, sameRole } from '../src/lib/voices.js';
 import { availability, availabilityLabel, mergeProviders, BRANDS, brandStyle } from '../src/lib/providers.js';
 import { CHANGELOG, since } from '../src/changelog.js';
-import { buildDeck, matches, done } from '../src/lib/night.js';
+import { duoId, duoOf, matches, feed } from '../src/lib/night.js';
 import { toRef, pickTrailer } from '../src/lib/catalog.js';
 
 test('voix françaises : formats Wikipédia', () => {
@@ -27,16 +27,26 @@ test('plateformes : du plus simple au moins simple', () => {
   assert.equal(availabilityLabel(availability({ incl: [], paid: [] })), 'À trouver soi-même');
 });
 const t = (k, g = [35]) => ({ k, ti: k, g });
-test('paquet : envies communes d’abord, jamais un titre déjà vu', () => {
+const duo = (doc = {}, old = []) => duoOf([{ id: duoId('b', 'a'), who: ['a', 'b'], deck: [], ...doc }, ...old], 'a', 'b');
+const ks = (l) => l.map((x) => x.k);
+test('file : envies communes d’abord, jamais un titre vu, choisi ou refusé par l’autre', () => {
   const libs = { a: { m1: { s: 'todo', at: 9, t: t('m1') }, m2: { s: 'todo', at: 1, t: t('m2') }, m9: { s: 'seen', t: t('m9') } }, b: { m2: { s: 'todo', at: 2, t: t('m2') }, m1: { s: 'seen', t: t('m1') } } };
-  const deck = buildDeck({ who: ['a', 'b'], libs, recos: [{ from: 'c', to: ['a'], t: t('m7') }, { from: 'b', to: ['a'], t: t('m3') }], extra: [t('m9'), t('m4'), t('m2'), t('t5'), t('m6', [18])], film: true, genres: [35] });
-  assert.deepEqual(deck.map((x) => x.k), ['m2', 'm3', 'm4']);
+  const recos = [{ from: 'c', to: ['a'], t: t('m7') }, { from: 'b', to: ['a'], t: t('m3') }], base = { libs, recos, film: true, genres: [35] };
+  assert.deepEqual(ks(feed({ ...base, duo: duo(), extra: [t('m9'), t('m4'), t('m2'), t('t5'), t('m6', [18])] })), ['m2', 'm3', 'm4']);
+  assert.deepEqual(ks(feed({ ...base, duo: duo({ votes: { a: { m2: false }, b: { m3: false } } }), extra: [t('m4')] })), ['m4']);
 });
-test('match : tout le monde a dit oui ; une annulation retire le vote', () => {
-  const n = { who: ['a', 'b'], deck: [t('m1'), t('m2')], votes: { a: { m1: true, m2: true }, b: { m1: true, m2: false } } };
-  assert.deepEqual(matches(n).map((x) => x.k), ['m1']);
-  assert.ok(done(n, 'a'));
-  assert.ok(!done({ ...n, votes: { a: { m1: true, m2: null } } }, 'a'));
+test('file : les oui de l’autre une carte sur deux, les cartes à l’écran ne bougent pas', () => {
+  const d = duo({ votes: { b: { m1: true, m2: true } }, cards: { m1: t('m1'), m2: t('m2') } }), base = { duo: d, libs: {}, recos: [], extra: [t('m3'), t('m4')], film: true };
+  assert.deepEqual(ks(feed(base)), ['m1', 'm3', 'm2', 'm4']);
+  assert.deepEqual(ks(feed({ ...base, held: [t('m4'), t('m3')] })), ['m4', 'm3', 'm1', 'm2']);
+});
+test('matchs : anciennes sessions fusionnées, refus d’un soir oubliés, nouveaux et vus à part', () => {
+  const old = [{ id: 'x1', who: ['a', 'b', 'c'], deck: [t('m1'), t('m2'), t('m3')], votes: { a: { m1: true, m2: false, m3: true }, b: { m1: true, m2: true } } }, { id: 'x2', who: ['a', 'c'], deck: [t('m8')], votes: { a: { m8: true }, c: { m8: true } } }];
+  const d = duo({ votes: { b: { m3: true, m4: true }, a: { m4: true, m5: null } }, cards: { m3: t('m3'), m4: t('m4') }, vu: { a: { m1: 5 } } }, old);
+  const m = matches(d, { b: { m4: { s: 'seen' } } });
+  assert.deepEqual(ks(m.list), ['m3', 'm1']); assert.deepEqual(ks(m.fresh), ['m3']); assert.deepEqual(ks(m.old), ['m4']);
+  assert.equal(d.votes.a.m2, undefined); assert.equal(duoId('b', 'a'), duoId('a', 'b'));
+  assert.deepEqual(ks(matches(duo({ votes: { a: { m1: false } } }, old), {}).list), []);
 });
 test('format TMDB', () => {
   assert.deepEqual(toRef({ id: 5, media_type: 'tv', name: 'X', first_air_date: '2016-07-15', genre_ids: [18] }), { k: 't5', ti: 'X', y: 2016, p: null, g: [18], v: null });

@@ -42,7 +42,6 @@ export const RateInput = ({ r, onRate }) => (
 );
 
 export const Avatar = ({ m, s = 36 }) => <span class={`avatar c${m.color % 6}`} style={`width:${s}px;height:${s}px;font-size:${s * 0.45}px`} aria-hidden="true">{AVATARS[m.av] ? <svg viewBox="0 0 48 48" width="100%" height="100%">{AVATARS[m.av][1]}</svg> : (m.name[0] ?? '?').toUpperCase()}</span>;
-export const Faces = ({ ids, s = 28 }) => <span class="faces">{ids.map((id) => <Avatar key={id} m={who(id)} s={s} />)}</span>;
 
 const hash = (s) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 /** Affiche TMDB, ou affiche typographique quand il n'y en a pas (ou hors ligne). */
@@ -95,9 +94,9 @@ export function Where({ d }) {
   const a = availability(d.prov, me.value?.plat, d.out);
   return <span class={`where ${a.kind}`}>{availabilityLabel(a)}</span>;
 }
-/** Onglets soulignés, le même sélecteur partout. items : [valeur, libellé, compteur?] */
+/** Onglets soulignés, le même sélecteur partout. items : [valeur, libellé, compteur?, compteur en jaune?] */
 export const Tabs = ({ items, value, onChange }) => (
-  <div class="kinds">{items.map(([k, n, c]) => <button key={k} aria-pressed={value === k} onClick={() => onChange(k)}>{n}{c != null && <span>{c}</span>}</button>)}</div>
+  <div class="kinds">{items.map(([k, n, c, hot]) => <button key={k} aria-pressed={value === k} onClick={() => onChange(k)}>{n}{c != null && <span class={hot ? 'hot' : ''}>{c}</span>}</button>)}</div>
 );
 
 /** Logos des plateformes, les tiens d'abord. Chargés quand l'affiche approche de l'écran. */

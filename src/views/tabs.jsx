@@ -58,6 +58,12 @@ const CHOICES = {
     s: () => ORDERS.map(([k, n]) => [n, f.value.sort === k, () => setF({ sort: k })]),
   },
 };
+/** Match : films ou séries, et un genre. */
+export const mf = signal({ k: 'm', g: 'Tous' });
+CHOICES.match = {
+  k: () => KINDS.slice(1).map(([k, n]) => [n, mf.value.k === k, () => { mf.value = { k, g: genresFor(k === 'm').some((g) => g.n === mf.value.g) ? mf.value.g : 'Tous' }; }]),
+  g: () => genresFor(mf.value.k === 'm').map((g) => [g.n, mf.value.g === g.n, () => { mf.value = { ...mf.value, g: g.n }; }]),
+};
 const LABEL = { m: 'De qui', k: 'Type', g: 'Genre', y: 'Année', p: 'Plateforme', s: 'Trier' };
 export function FilterView({ f: key, scope }) {
   const [plats] = useLoad(() => (key === 'p' ? cat.platforms() : Promise.resolve([])), []);
@@ -68,7 +74,7 @@ export function FilterView({ f: key, scope }) {
   );
 }
 /** chips : [filtre, valeur active ou faux] */
-const Filters = ({ scope, chips }) => (
+export const Filters = ({ scope, chips }) => (
   <div class="chips scroll">{chips.map(([k, on]) => <button key={k} class="chip" aria-pressed={Boolean(on)} aria-label={`${LABEL[k]} ${on || ''}`} onClick={() => open({ v: 'filter', f: k, scope })}>{on || LABEL[k]}<Icon n="bas" s={18} /></button>)}</div>
 );
 
