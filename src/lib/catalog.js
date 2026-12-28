@@ -83,6 +83,9 @@ export const where = (k) => cached(`w:${k}`, D, async () => {
   return { incl: of('flatrate', 'free', 'ads'), paid: of('rent', 'buy').slice(0, 1) };
 });
 
+/** Affiche sans texte, pour les cartes où le titre est posé par-dessus. */
+export const bare = (k) => cached(`a:${k}`, 30 * D, async () => (await tmdb(`/${k[0] === 'm' ? 'movie' : 'tv'}/${k.slice(1)}/images`, { include_image_language: 'null' })).posters?.[0]?.file_path ?? null);
+
 const HOSTS = { YouTube: 'https://www.youtube.com/watch?v=', Vimeo: 'https://vimeo.com/' };
 /** La bande-annonce française d'abord, sinon la version d'origine, sinon un teaser. */
 export function pickTrailer(vids) {

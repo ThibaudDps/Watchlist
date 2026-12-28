@@ -90,7 +90,7 @@ export const saveGroup = (patch) => api.group(patch);
 export const slim = ({ k, ti, y, p, g }) => ({ k, ti, y: y ?? null, p: p ?? null, g: (g ?? []).slice(0, 4) });
 export function setEntry(t, patch) {
   const old = myLib.value[t.k];
-  api.entry(meId.value, t.k, patch && { ...old, ...patch, t: slim(t), at: old?.at ?? Date.now() });
+  api.entry(meId.value, t.k, patch && { ...old, ...patch, t: slim(t), at: old?.at ?? patch?.at ?? Date.now() });
 }
 export function sendReco(t, to, msg) {
   api.reco(rnd(12), { from: meId.value, to, t: slim(t), msg, at: Date.now(), open: {} });
@@ -101,7 +101,8 @@ export const vote = (id, k, yes) => api.night(id, { votes: { [meId.value]: { [k]
 export const pick = (id, k) => api.night(id, { pick: k });
 
 let tid;
-export function say(text) { toast.value = text; clearTimeout(tid); tid = setTimeout(() => { toast.value = null; }, 2600); }
+/** Message bref ; avec undo, un bouton « Annuler » et plus de temps pour le toucher. */
+export function say(text, undo) { toast.value = { text, undo }; clearTimeout(tid); tid = setTimeout(() => { toast.value = null; }, undo ? 5000 : 2600); }
 
 // Navigation : le bouton retour d'Android ferme l'écran du dessus.
 export const tab = signal('explorer');

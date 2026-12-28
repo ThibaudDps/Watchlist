@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { DEMO, cat, group, gid, me, members, addMe, saveMe, saveGroup, createGroup, join, leave, back, say } from '../lib/store.js';
 import { AVATARS } from '../avatars.jsx';
-import { Icon, Avatar, Logo, useLoad } from '../ui.jsx';
+import { Icon, Avatar, Logo, useLoad, Mark } from '../ui.jsx';
 
 const link = () => `${location.origin}${location.pathname}#g=${gid.value}`;
 const invite = async () => {
@@ -23,7 +23,7 @@ export function Welcome() {
   };
   return (
     <div class="screen welcome">
-      <h1>Watchlist</h1><p class="lead">Vos films et séries, ensemble</p>
+      <Mark /><h1>Watchlist</h1><p class="lead">Vos films et séries, ensemble</p>
       {!mode ? <><button class="big" onClick={() => setMode('join')}>J'ai une invitation</button><button class="ghost" onClick={() => setMode('new')}>Créer le groupe</button></>
         : <form onSubmit={submit}>
           {mode === 'join' ? <label class="field">Lien d'invitation<input {...on('code')} required autocomplete="off" placeholder="Colle le lien reçu" /></label> : <>

@@ -4,7 +4,7 @@ import '@fontsource-variable/urbanist/index.css';
 import './style.css';
 import { DEMO, start, gid, group, me, error, online, toast, tab, stack, open, unread, invites, leave } from './lib/store.js';
 import { news, watchUpdates, applyUpdate } from './lib/update.js';
-import { Icon, Avatar } from './ui.jsx';
+import { Icon, Avatar, Mark } from './ui.jsx';
 import { Explore, SearchView, FilterView, Recos, Library } from './views/tabs.jsx';
 import { Match, NightView } from './views/night.jsx';
 import { TitleView, RecoView } from './views/title.jsx';
@@ -18,7 +18,7 @@ function App() {
   useEffect(() => { const s = document.querySelector('.layer:last-of-type .screen'); if (s) s.scrollTop = 0; }, [top]);
   if (!gid.value) return <Welcome />;
   if (error.value === 'missing') return <div class="screen welcome"><h1>Groupe introuvable</h1><p class="lead">Le lien est incomplet ou le groupe n'existe plus.</p><button class="big" onClick={leave}>Recommencer</button></div>;
-  if (!group.value) return <div class="screen welcome"><h1>Watchlist</h1><p class="lead">{error.value ? 'La synchronisation est refusée par le serveur.' : online.value ? 'Ouverture du groupe…' : 'Première ouverture : il faut du réseau.'}</p></div>;
+  if (!group.value) return <div class="boot"><Mark /><p>{error.value ? 'La synchronisation est refusée par le serveur.' : online.value ? <span class="sr">Ouverture</span> : 'Première ouverture : il faut du réseau.'}</p></div>;
   if (!me.value) return <WhoAreYou />;
   const Tab = TABS.find((t) => t[0] === tab.value)[2];
   return (
@@ -47,7 +47,10 @@ function News() {
     </dialog>
   );
 }
-const Toast = () => <div class="toast" role="status">{toast.value && <span>{toast.value}</span>}</div>;
+const Toast = () => {
+  const m = toast.value;
+  return <div class="toast" role="status">{m && <span>{m.text}{m.undo && <button onClick={() => { m.undo(); toast.value = null; }}>Annuler</button>}</span>}</div>;
+};
 render(<><App /><News /><Toast /></>, document.getElementById('app'));
 start();
 navigator.storage?.persist?.().catch(() => {});

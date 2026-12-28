@@ -3,7 +3,7 @@ import { signal } from '@preact/signals';
 import { cat, open, back, inbox, recos, meId, me, who, myLib, libs, openReco, others } from '../lib/store.js';
 import { availability } from '../lib/providers.js';
 import { GENRES, genresFor } from '../lib/night.js';
-import { Icon, Tile, Avatar, Star, Stars, Empty, Where, Tabs, useLoad, ago } from '../ui.jsx';
+import { Icon, Tile, Slide, Avatar, Stars, Empty, Where, Tabs, useLoad, ago } from '../ui.jsx';
 
 const show = (t) => open({ v: 'title', t });
 
@@ -27,7 +27,7 @@ const Y = new Date().getFullYear();
 const YEARS = [{ n: 'Toutes' }, ...[0, 1, 2].map((i) => ({ n: String(Y - i), from: `${Y - i}-01-01`, to: `${Y - i}-12-31` })),
   { n: `${Y - 7} à ${Y - 3}`, from: `${Y - 7}-01-01`, to: `${Y - 3}-12-31` }, { n: 'Années 2010', from: '2010-01-01', to: '2019-12-31' }, { n: 'Années 2000', from: '2000-01-01', to: '2009-12-31' }, { n: 'Années 90', from: '1990-01-01', to: '1999-12-31' }, { n: 'Avant 1990', to: '1989-12-31' }];
 const SORTS = [{ n: 'Récents', v: 'recent' }, { n: 'Populaires', v: 'popular' }, { n: 'Mieux notés', v: 'best' }];
-const x = signal({ type: 'm', g: 'Tous', y: 0, p: 'mine', s: 0 });
+const x = signal({ type: 'm', g: 'Tous', y: 0, p: 'all', s: 0 });
 const setX = (p) => { x.value = { ...x.value, ...p }; };
 const mine = () => me.value.plat ?? [];
 const platName = (p) => (p === 'mine' ? (mine().length ? 'Mes abos' : null) : p === 'all' ? null : p.n);
@@ -82,9 +82,8 @@ const Wall = ({ p, logos = true }) => (p.err && !p.list ? <Oops err={p.err} retr
   {p.list && !p.end && <button class="more" disabled={p.busy} onClick={p.next}>{p.busy ? '…' : 'Voir plus'}</button>}</>);
 
 function Slides({ list }) {
-  return <div class="slides">{(list ?? [null, null]).map((t, i) => (t ? <Slide key={t.k} t={t} eager={i < 2} /> : <span class="slide wait" key={i} />))}</div>;
+  return <div class="slides">{(list ?? [null, null]).map((t, i) => (t ? <Slide key={t.k} t={t} eager={i < 2} onClick={() => show(t)} /> : <span class="slide wait" key={i} />))}</div>;
 }
-const Slide = ({ t, eager }) => <div class="slide"><Tile t={t} w={500} eager={eager} onClick={() => show(t)}>{t.v && <span class="vote"><Star on />{String(t.v).replace('.', ',')}</span>}</Tile></div>;
 function Streaming() {
   const v = x.value, film = v.type === 'm';
   const genres = GENRES.find((g) => g.n === v.g)?.[v.type];
@@ -184,7 +183,7 @@ export function Library() {
       <Tabs items={[['seen', 'Vu', n('seen')], ['doing', 'En cours', n('doing')], ['todo', 'À voir', n('todo')]]} value={v.s} onChange={(s) => setF({ s })} />
       <section><Filters scope="biblio" chips={chips} />
         {names && err ? <Oops err={err} retry={retry} /> : names && !on && base.length ? <div class="grid"><span class="tile wait" /><span class="tile wait" /><span class="tile wait" /></div>
-          : list.length ? <div class="grid">{list.map((e) => <Tile key={e.t.k} t={e.t} mark={false} onClick={() => show(e.t)}>{e.r > 0 && <Stars r={e.r} />}</Tile>)}</div>
+          : list.length ? <div class="grid">{list.map((e) => <Tile key={e.t.k} t={e.t} onClick={() => show(e.t)} />)}</div>
             : <Empty title={all.some((e) => e.s === v.s) ? 'Aucun résultat' : 'Rien ici'} />}</section>
     </main>
   );

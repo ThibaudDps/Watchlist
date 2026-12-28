@@ -1,0 +1,3 @@
+// Le logo : une télé, un ticket jaune. Même dessin dans l'icône, l'écran de chargement et l'accueil.
+const TICKET = 'M-104-58H104V-22A22 22 0 0 0 104 22V58H-104V22A22 22 0 0 0-104-22Z';
+export const LOGO = `<svg class="mark" viewBox="96 84 320 344" aria-hidden="true"><path fill="none" stroke="#f4f4f6" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" d="M200 104l56 60 56-60M176 412h160"/><rect x="112" y="164" width="288" height="208" rx="40" fill="#f4f4f6"/><rect x="138" y="190" width="236" height="156" rx="20" fill="#17171f"/><g class="tk"><g transform="translate(256 268) rotate(-12)"><path fill="#f7c843" transform="scale(.86)" d="${TICKET}"/><path fill="#17171f" d="M-17-25V25L25 0Z"/></g></g></svg>`;

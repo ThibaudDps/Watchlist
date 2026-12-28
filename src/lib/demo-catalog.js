@@ -38,7 +38,7 @@ const FULL = {
   m27205: { vote: 8.4, trailer: { url: 'https://www.youtube.com/watch?v=YoHD9XEInc0', fr: false }, out: { first: '2010-07-16', cinema: '2010-07-21' }, team: [['Scénario', ['Christopher Nolan']], ['Musique', ['Hans Zimmer']], ['Image', ['Wally Pfister']], ['Production', ['Legendary Pictures', 'Syncopy']]], countries: ['US', 'GB'], lang: 'en' },
   t66732: { vote: 8.6, trailer: { url: 'https://www.youtube.com/watch?v=b9EkMc79ZSU', fr: false }, out: { first: '2016-07-15' }, status: 'Ended', team: [['Diffuseur', ['Netflix']]], countries: ['US'], lang: 'en', eps: 42, parts: [[8, 2016], [9, 2017], [8, 2019], [9, 2022], [8, 2025]].map(([eps, y], i) => ({ n: i + 1, eps, d: `${y}-01-01` })) },
 };
-ALL.forEach((t) => Object.assign(t, FULL[t.k]));
+ALL.forEach((t) => Object.assign(t, FULL[t.k], { v: FULL[t.k]?.vote ?? null }));
 const by = (k) => ALL.find((t) => t.k === k);
 const flat = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 export const poster = () => null;
@@ -59,6 +59,7 @@ const VOICES = {
   t66732: ['Winona Ryder=Claire Guyot', 'David Harbour=Stéphane Pouplard', 'Finn Wolfhard=Marie Facundo', 'Gaten Matarazzo=Kaycie Chase'],
 };
 export const where = async (k) => by(k).prov;
+export const bare = async () => null;
 export const french = async (_, k) => ({
   voices: (VOICES[k] ?? []).map((v) => ({ actor: v.split('=')[0], voice: v.split('=')[1], role: '' })),
   wiki: VOICES[k] ? `https://fr.wikipedia.org/wiki/${k === 'm27205' ? 'Inception' : 'Stranger_Things'}` : null, allocine: null,

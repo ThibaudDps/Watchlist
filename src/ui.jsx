@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { cat, me, myLib, setEntry, who } from './lib/store.js';
+import { cat, me, myLib, say, setEntry, who } from './lib/store.js';
+import { LOGO } from './logo.js';
 import { AVATARS } from './avatars.jsx';
 import { availability, availabilityLabel, brandStyle } from './lib/providers.js';
 
@@ -48,18 +49,35 @@ export function Cover({ t, w = 342, eager }) {
   );
 }
 export const kind = (t) => (t.k[0] === 'm' ? 'Film' : 'Série');
-/** Affiche + deux boutons directs : œil = vu, carte avec un plus = à voir. */
-export function Tile({ t, onClick, children, mark = true, logos = true, w, eager }) {
+/** Carte des listes : l'affiche, les plateformes en haut à droite, œil = vu, carte avec un plus = à voir. Ni nom ni note. */
+export function Tile({ t, onClick, mark = true, logos = true }) {
   const e = myLib.value[t.k];
-  const set = (s) => { navigator.vibrate?.(15); setEntry(t, e?.s === s ? null : { s, d: s === 'seen' ? e?.d ?? today() : null }); };
+  const set = (s) => {
+    navigator.vibrate?.(15);
+    const off = e?.s === s;
+    setEntry(t, off ? null : { s, d: s === 'seen' ? e?.d ?? today() : null });
+    if (e) say(off ? 'Retiré' : s === 'seen' ? 'Dans tes vus' : 'Dans À voir', () => setEntry(t, e)); // une note peut être en jeu
+  };
   return (
     <div class="tile">
-      <div class="pic"><button class="open" aria-label={`${t.ti}${t.y ? `, ${t.y}` : ''}`} onClick={onClick}><Cover t={t} w={w} eager={eager} /></button>
+      <button class="open" aria-label={label(t)} onClick={onClick}><Cover t={t} /></button>
+      {logos && <Logos t={t} max={2} />}
       {mark && <div class="marks">
         <button aria-label={`Vu : ${t.ti}`} aria-pressed={e?.s === 'seen'} onClick={() => set('seen')}><Icon n="oeil" s={21} /></button>
         <button aria-label={`À voir : ${t.ti}`} aria-pressed={e?.s === 'todo'} onClick={() => set('todo')}><Icon n={e?.s === 'todo' ? 'carteok' : 'carteplus'} s={21} /></button>
       </div>}
-      </div>{(logos || children) && <div class="under">{logos && <Logos t={t} />}{children}</div>}
+    </div>
+  );
+}
+const label = (t) => `${t.ti}${t.y ? `, ${t.y}` : ''}`;
+/** Grande carte des nouveautés : image sans texte, plateformes, note et nom posés dessus. */
+export function Slide({ t, onClick, eager }) {
+  const [p, err] = useLoad(() => cat.bare(t.k), [t.k]);
+  return (
+    <div class="slide">
+      <button class="open" aria-label={label(t)} onClick={onClick}>{p === undefined && !err ? <span class="cover" /> : <Cover t={{ ...t, p: p ?? t.p }} w={500} eager={eager} />}<b class="name">{t.ti}</b></button>
+      <Logos t={t} max={3} />
+      {t.v && <span class="vote" role="img" aria-label={`Note du public : ${t.v} sur 10`}><Star on />{String(t.v).replace('.', ',')}</span>}
     </div>
   );
 }
@@ -74,8 +92,8 @@ export const Tabs = ({ items, value, onChange }) => (
   <div class="kinds">{items.map(([k, n, c]) => <button key={k} aria-pressed={value === k} onClick={() => onChange(k)}>{n}{c != null && <span>{c}</span>}</button>)}</div>
 );
 
-/** Jusqu'à trois logos de plateformes, les tiens d'abord. Chargés quand l'affiche approche de l'écran. */
-export function Logos({ t }) {
+/** Logos des plateformes, les tiens d'abord. Chargés quand l'affiche approche de l'écran. */
+function Logos({ t, max }) {
   const [near, setNear] = useState(false), el = useRef();
   useEffect(() => {
     const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setNear(true); io.disconnect(); } }, { rootMargin: '300px' });
@@ -85,8 +103,10 @@ export function Logos({ t }) {
   const [prov] = useLoad(() => (near ? cat.where(t.k) : Promise.resolve(null)), [near, t.k]);
   const a = prov && availability(prov, me.value?.plat);
   const list = a ? [...a.owned, ...a.incl.filter((p) => !a.owned.includes(p))] : [];
-  return <span class="logos" ref={el} role="img" aria-label={list.map((p) => p.n).join(', ') || undefined}>{list.slice(0, 3).map((p) => <Logo key={p.n} p={p} />)}{list.length > 3 && <small>+{list.length - 3}</small>}{a?.kind === 'paid' && <small>Location</small>}</span>;
+  const paid = a?.kind === 'paid';
+  return <span class="logos" ref={el} role={list.length || paid ? 'img' : undefined} aria-label={list.map((p) => p.n).join(', ') || (paid ? 'Location' : undefined)}>{list.slice(0, max).map((p) => <Logo key={p.n} p={p} />)}{paid && <small>Location</small>}</span>;
 }
+export const Mark = () => <span class="logo-app" dangerouslySetInnerHTML={{ __html: LOGO }} />;
 export const Empty = ({ title, children }) => <div class="empty"><h2>{title}</h2>{children}</div>;
 
 /** Charge une donnée asynchrone : [valeur, erreur, recharger]. */

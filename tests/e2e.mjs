@@ -21,6 +21,7 @@ function mock(u) {
   if (p === '/collection/7') return { parts: films.slice(0, 3) };
   if (p === '/configuration') return {};
   if (p === '/watch/providers/movie') return { results: [{ provider_id: 8, provider_name: 'Netflix', logo_path: null, display_priorities: { FR: 1 } }] };
+  if (/\/images$/.test(p)) return { posters: [{ file_path: '/nue.jpg' }] };
   if (/watch\/providers$/.test(p)) return { results: prov(+p.split('/')[2] - 100) };
   if (/^\/movie\/\d+$/.test(p)) {
     const i = +p.split('/')[2] - 100;
