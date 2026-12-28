@@ -126,7 +126,7 @@ function Streaming() {
   const opt = { film, genres, platforms }, key = JSON.stringify([film, genres, platforms.map((p) => p.id)]);
   const [top] = useLoad(() => cat.fresh(opt), [key]);
   const p = usePages((page) => cat.browse({ ...opt, from: YEARS[v.y].from, to: YEARS[v.y].to, sort: SORTS[v.s].v, page }), key + v.y + v.s);
-  const chips = [['g', v.g !== 'Tous' && genreName(v.g)], ['y', v.y > 0 && YEARS[v.y].n], ['p', platName(v.p)], ['s', v.s > 0 && SORTS[v.s].n]];
+  const chips = [['s', v.s > 0 && SORTS[v.s].n], ['g', v.g !== 'Tous' && genreName(v.g)], ['p', platName(v.p)], ['y', v.y > 0 && YEARS[v.y].n]];
   return <>
     {!v.y && !v.s && top?.length !== 0 && <section><h2>Nouveautés</h2><Slides key={key} list={top} /></section>}
     <section><h2>{film ? 'Films' : 'Séries'}</h2>
@@ -212,7 +212,8 @@ export function Library() {
   const list = base.filter((e) => !names || on?.has(e.t.k))
     .sort((a, b) => (v.sort === 'note' ? (b.r ?? 0) - (a.r ?? 0) : v.sort === 'titre' ? a.t.ti.localeCompare(b.t.ti, 'fr') : (b.d ?? '').localeCompare(a.d ?? '') || b.at - a.at));
   const n = (s) => all.filter((e) => e.s === s).length;
-  const chips = [...(others.value.length ? [['m', id !== meId.value && who(id).name]] : []), ['k', v.k && KINDS.find(([k]) => k === v.k)[1]], ['g', v.g !== 'Tous' && v.g], ['y', v.y > 0 && y.n], ['p', names && platName(v.p)], ['s', v.sort !== 'date' && ORDERS.find(([k]) => k === v.sort)[1]]];
+  const chips = [['s', v.sort !== 'date' && ORDERS.find(([k]) => k === v.sort)[1]], ['g', v.g !== 'Tous' && v.g], ['p', names && platName(v.p)], ['y', v.y > 0 && y.n],
+    ...(others.value.length ? [['m', id !== meId.value && who(id).name]] : []), ['k', v.k && KINDS.find(([k]) => k === v.k)[1]]];
   return (
     <main>
       <h1>Biblio</h1>
