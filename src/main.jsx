@@ -26,7 +26,7 @@ function App() {
       <div class="app" inert={top > 0}>
         <div class="top"><span class="brand">Watchlist</span>{DEMO && <span class="soft">Démo</span>}{!online.value && <span class="off">Hors ligne</span>}{error.value === 'sync' && <span class="off">Synchro refusée</span>}
           <button class="find" onClick={() => open({ v: 'search' })} aria-label="Chercher"><Icon n="chercher" /></button>
-          <button onClick={() => open({ v: 'me' })} aria-label="Groupe et profil"><Avatar m={me.value} /></button></div>
+          <button onClick={() => open({ v: 'me' })} aria-label="Groupe et profil"><Avatar m={me.value} s={30} /></button></div>
         <Tab key={tab.value} />
         <nav>{TABS.map(([id, n]) => { const c = { recos: unread.value, match: invites.value.length }[id]; return <button key={id} aria-current={tab.value === id ? 'page' : undefined} onClick={() => { tab.value = id; scrollTo(0, 0); }}><Icon n={id} />{n}{c > 0 && <i>{c}</i>}</button>; })}</nav>
       </div>

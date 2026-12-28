@@ -39,7 +39,7 @@ export function WhoAreYou() {
   const pickMe = (id) => import('../lib/store.js').then((s) => { s.meId.value = id; });
   return (
     <div class="screen welcome"><h1>Qui es-tu ?</h1><p class="lead">{group.value.name}</p>
-      {members.value.length > 0 && <ul class="pick">{members.value.map((m) => <li key={m.id}><button onClick={() => pickMe(m.id)}><Avatar m={m} s={44} /><b>{m.name}</b></button></li>)}</ul>}
+      {members.value.length > 0 && <ul class="pick">{members.value.map((m) => <li key={m.id}><button onClick={() => pickMe(m.id)}><Avatar m={m} s={36} /><b>{m.name}</b></button></li>)}</ul>}
       <form onSubmit={(e) => { e.preventDefault(); if (name.trim()) addMe(name.trim()); }}>
         <label class="field">{members.value.length ? "Nouveau" : 'Ton prénom'}<input id="prenom" value={name} maxLength={20} required autocomplete="given-name" placeholder="Prénom" onInput={(e) => setName(e.target.value)} /></label>
         <button class="big">Entrer</button></form></div>

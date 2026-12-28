@@ -161,7 +161,7 @@ export function RecoView({ t }) {
       {others.value.length === 0 ? <div class="empty"><h2>Tu es seul ici</h2><button type="button" class="ghost" onClick={() => replaceTop({ v: 'me' })}>Inviter</button></div> : <>
         <ul class="pick">{others.value.map((m) => {
           const e = libs.value[m.id]?.[t.k];
-          return <li key={m.id}><button type="button" aria-pressed={to.includes(m.id)} onClick={() => flip(m.id)}><Avatar m={m} s={44} /><b>{m.name}</b><span>{e?.s === 'seen' ? 'déjà vu' : e?.s === 'todo' ? 'dans ses envies' : e ? 'en cours' : ''}</span><i>{to.includes(m.id) && <Icon n="coche" s={18} />}</i></button></li>;
+          return <li key={m.id}><button type="button" aria-pressed={to.includes(m.id)} onClick={() => flip(m.id)}><Avatar m={m} s={36} /><b>{m.name}</b><span>{e?.s === 'seen' ? 'déjà vu' : e?.s === 'todo' ? 'dans ses envies' : e ? 'en cours' : ''}</span><i>{to.includes(m.id) && <Icon n="coche" s={18} />}</i></button></li>;
         })}</ul>
         <label class="field">Un mot<textarea id="mot" rows="3" maxLength={280} value={msg} placeholder="Facultatif" onInput={(e) => setMsg(e.target.value)} /></label>
         <button class="big" disabled={!to.length}>Envoyer</button></>}

@@ -12,7 +12,7 @@ const left = (n) => { const h = (n.end - Date.now()) / 36e5; return h > 36 ? `${
 function Session({ n }) {
   const m = matches(n), p = n.pick && n.deck.find((t) => t.k === n.pick), mates = n.who.filter((i) => i !== meId.value);
   const [label, hot] = p ? [p.ti] : m.length ? [`${m.length} match${m.length > 1 ? 's' : ''}`, true] : over(n) ? ['Pas de match'] : !done(n, meId.value) ? ['À toi de jouer', true] : n.who.every((i) => done(n, i)) ? ['Pas de match'] : ['En attente'];
-  return <li><button onClick={() => open({ v: 'night', id: n.id })}><Faces ids={mates} s={44} /><span><b>{names(mates)}</b><small>{n.film ? 'Film' : 'Série'}{!p && n.end && !over(n) ? ` · ${left(n)}` : ` · ${ago(n.at)}`}</small></span><em class={hot ? 'hot' : ''}>{label}</em></button></li>;
+  return <li><button onClick={() => open({ v: 'night', id: n.id })}><Faces ids={mates} s={36} /><span><b>{names(mates)}</b><small>{n.film ? 'Film' : 'Série'}{!p && n.end && !over(n) ? ` · ${left(n)}` : ` · ${ago(n.at)}`}</small></span><em class={hot ? 'hot' : ''}>{label}</em></button></li>;
 }
 
 export function Match() {
@@ -43,8 +43,8 @@ export function Match() {
     <main>
       <h1>Match</h1>
       {others.value.length === 0 ? <Empty title="Il faut être deux"><button class="big" onClick={() => open({ v: 'me' })}>Inviter</button></Empty> : <>
-        {invited.map((n) => <div class="invite" key={n.id}><Avatar m={who(n.by)} s={52} /><h2>{who(n.by).name} t'invite</h2><button class="big" onClick={() => open({ v: 'night', id: n.id })}>Jouer</button></div>)}
-        <section><h2>Avec qui ?</h2><div class="duo">{others.value.map((m) => <button key={m.id} aria-pressed={guests.includes(m.id)} onClick={() => flip(m.id)}><Avatar m={m} s={64} />{m.name}</button>)}</div></section>
+        {invited.map((n) => <div class="invite" key={n.id}><Avatar m={who(n.by)} s={36} /><h2>{who(n.by).name} t'invite</h2><button class="big" onClick={() => open({ v: 'night', id: n.id })}>Jouer</button></div>)}
+        <section><h2>Avec qui ?</h2><div class="duo">{others.value.map((m) => <button key={m.id} aria-pressed={guests.includes(m.id)} onClick={() => flip(m.id)}><Avatar m={m} s={52} />{m.name}</button>)}</div></section>
         <div class="seg two"><button aria-pressed={film} onClick={() => setFilm(true)}>Film</button><button aria-pressed={!film} onClick={() => { setFilm(false); if (!genresFor(false).some((i) => i.n === g)) setG('Tous'); }}>Série</button></div>
         <section><h2>Genre</h2><div class="chips scroll">{genresFor(film).map((i) => <button key={i.n} class="chip" aria-pressed={g === i.n} onClick={() => setG(i.n)}>{i.n}</button>)}</div></section>
         <section><h2>Durée</h2><div class="chips">{SPANS.map((i, k) => <button key={i.n} class="chip" aria-pressed={span === k} onClick={() => setSpan(k)}>{i.n}</button>)}</div></section>
@@ -129,7 +129,7 @@ export function NightView({ id }) {
   return (
     <div class="screen end">{bar}
       <h1>{found.length ? (found.length > 1 ? `${found.length} matchs` : 'Un match') : waiting.length ? `On attend ${names(waiting)}` : 'Pas de match'}</h1>
-      {waiting.length > 0 && <><ul class="wait-list">{waiting.map((i) => <li key={i}><Avatar m={who(i)} s={72} /><div class="meter"><i style={`width:${(count(n, i) / n.deck.length) * 100}%`} /></div></li>)}</ul><p class="soft">Reste ici, le match s'affiche en direct.</p></>}
+      {waiting.length > 0 && <><ul class="wait-list">{waiting.map((i) => <li key={i}><Avatar m={who(i)} s={56} /><div class="meter"><i style={`width:${(count(n, i) / n.deck.length) * 100}%`} /></div></li>)}</ul><p class="soft">Reste ici, le match s'affiche en direct.</p></>}
       {found.length > 0 && <><div class="grid">{found.map((t) => <button class="tile open" key={t.k} onClick={() => setPop(t)}><Cover t={t} /></button>)}</div>
         {found.length > 1 && <button class="big" onClick={() => choose(found[Math.floor(Math.random() * found.length)])}><Icon n="des" />Tirer au sort</button>}</>}
       {!found.length && !waiting.length && <>{n.who.map((x) => {
