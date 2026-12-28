@@ -1,6 +1,7 @@
 // À chaque mise en ligne : ajouter une version en haut, avec des lignes courtes et sans jargon.
 // La modale de mise à jour affiche toutes les lignes ajoutées depuis la version installée.
 export const CHANGELOG = [
+  { v: '0.5.1', items: ['Les filtres ne sortent plus de leur ligne quand on les fait défiler'] },
   { v: '0.5.0', items: ['Nouveau logo : une télé et un ticket', 'Nouveautés : plateformes, nom et note sur l\'affiche', 'Listes épurées, plateformes en haut à droite', 'Explorer s\'ouvre sur toutes les plateformes', 'Vu et À voir directement dans la biblio, avec Annuler'] },
   { v: '0.4.0', items: ['Logos des plateformes sous les affiches', 'Biblio : mêmes onglets et filtres que dans Explorer', 'Filtre plateforme dans la biblio', 'Cette fenêtre, pour savoir ce qui change'] },
   { v: '0.3.1', items: ['Trailers', 'Boutons aux couleurs des plateformes'] },
