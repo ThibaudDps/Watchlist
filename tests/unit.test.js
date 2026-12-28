@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseLine, norm, sameRole } from '../src/lib/voices.js';
 import { availability, availabilityLabel, mergeProviders, BRANDS, brandStyle } from '../src/lib/providers.js';
+import { CHANGELOG, since } from '../src/changelog.js';
 import { buildDeck, matches, done } from '../src/lib/night.js';
 import { toRef, pickTrailer } from '../src/lib/catalog.js';
 
@@ -55,4 +56,10 @@ test('bande-annonce : VF d’abord, puis VO, jamais un making-of', () => {
   assert.equal(pickTrailer([v('Trailer', 'en', 'a'), v('Teaser', 'fr', 'b'), v('Trailer', 'fr', 'c')]).url, 'https://www.youtube.com/watch?v=c');
   assert.deepEqual(pickTrailer([v('Trailer', 'en', 'a', 'Vimeo')]), { url: 'https://vimeo.com/a', fr: false });
   assert.equal(pickTrailer([v('Behind the Scenes', 'fr', 'z')]), null);
+});
+test('nouveautés : tout ce qui a changé depuis la version installée', () => {
+  const log = [{ v: '3', items: ['c'] }, { v: '2', items: ['b'] }, { v: '1', items: ['a'] }];
+  assert.deepEqual(since(log, '1'), ['c', 'b']);
+  assert.deepEqual(since(log, 'inconnue'), ['c']);
+  assert.ok(CHANGELOG.every((c) => c.v && c.items.length));
 });

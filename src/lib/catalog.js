@@ -76,6 +76,13 @@ export const platforms = () => cached('platforms', 7 * D, async () => {
     .map((p) => ({ id: p.provider_id, n: p.provider_name.replace(/^Amazon Prime Video$/, 'Prime Video'), l: p.logo_path }));
 });
 
+/** Plateformes d'un titre seulement (requête légère, pour les logos sous les affiches). */
+export const where = (k) => cached(`w:${k}`, D, async () => {
+  const fr = (await tmdb(`/${k[0] === 'm' ? 'movie' : 'tv'}/${k.slice(1)}/watch/providers`)).results?.FR ?? {};
+  const of = (...names) => names.flatMap((n) => fr[n] ?? []).map((p) => ({ id: p.provider_id, n: p.provider_name, l: p.logo_path }));
+  return { incl: of('flatrate', 'free', 'ads'), paid: of('rent', 'buy').slice(0, 1) };
+});
+
 const HOSTS = { YouTube: 'https://www.youtube.com/watch?v=', Vimeo: 'https://vimeo.com/' };
 /** La bande-annonce française d'abord, sinon la version d'origine, sinon un teaser. */
 export function pickTrailer(vids) {

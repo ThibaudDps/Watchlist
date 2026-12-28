@@ -9,7 +9,7 @@ const PORT = 4402, URL0 = `http://localhost:${PORT}/`, dir = { v: '/tmp/wl-1' };
 const build = (out, env = {}) => execSync(`npx vite build --outDir ${out} --emptyOutDir`, { env: { ...process.env, VITE_EMULATOR: '8085', ...env }, stdio: 'pipe' });
 build('/tmp/wl-1');
 const cl = fs.readFileSync('src/changelog.js', 'utf8');
-try { fs.writeFileSync('src/changelog.js', cl.replace('[\n', "[\n  { v: '9.9.9', text: 'Nouveauté de test.' },\n")); build('/tmp/wl-2'); } finally { fs.writeFileSync('src/changelog.js', cl); }
+try { fs.writeFileSync('src/changelog.js', cl.replace('[\n', "[\n  { v: '9.9.9', items: ['Nouveauté de test.'] },\n")); build('/tmp/wl-2'); } finally { fs.writeFileSync('src/changelog.js', cl); }
 
 const films = Array.from({ length: 12 }, (_, i) => ({ id: 100 + i, media_type: 'movie', title: `Film ${i}`, original_title: `Film ${i}`, release_date: '2020-01-01', genre_ids: [35], poster_path: null }));
 const prov = (i) => (i % 3 === 0 ? { FR: { link: 'https://www.themoviedb.org/x', flatrate: [{ provider_id: 1796, provider_name: 'Netflix Standard with Ads', logo_path: null }] } } : {});
@@ -21,6 +21,7 @@ function mock(u) {
   if (p === '/collection/7') return { parts: films.slice(0, 3) };
   if (p === '/configuration') return {};
   if (p === '/watch/providers/movie') return { results: [{ provider_id: 8, provider_name: 'Netflix', logo_path: null, display_priorities: { FR: 1 } }] };
+  if (/watch\/providers$/.test(p)) return { results: prov(+p.split('/')[2] - 100) };
   if (/^\/movie\/\d+$/.test(p)) {
     const i = +p.split('/')[2] - 100;
     return { ...films[i], genres: [{ id: 35, name: 'Comédie' }], overview: `Synopsis ${i}`, runtime: 95, vote_count: 500, vote_average: 7.44, homepage: '', status: 'Released', images: { posters: [{ file_path: '/sans-texte.jpg' }] }, original_language: 'ko', production_countries: [{ iso_3166_1: 'KR' }], belongs_to_collection: { id: 7, name: 'Saga Test' }, release_dates: { results: [{ iso_3166_1: 'FR', release_dates: [{ type: 3, certification: '12', release_date: '2020-02-12T00:00:00.000Z' }] }] }, videos: { results: [{ type: 'Trailer', iso_639_1: 'fr', site: 'YouTube', key: 'abc' }] }, recommendations: { results: [] },
@@ -71,15 +72,15 @@ await A.see('un match'); await B.see('un match'); await A.tapText('On regarde ç
 
 await B.reload(); await B.see('Watchlist'); await B.evaluate(() => navigator.serviceWorker.ready.then(() => 1)); await B.reload(); await B.see('On regarde quoi'); await wait(500);
 await B.setOfflineMode(true); s.close(); s.closeAllConnections();
-await B.reload(); await B.see('Hors ligne'); await B.tapText('Biblio', 'nav button'); await B.tapText('À voir', '.seg button'); await B.tapText('Film 0', '.open'); await B.see('Synopsis 0'); await B.tapText('Vu', '.acts button'); await wait(300);
+await B.reload(); await B.see('Hors ligne'); await B.tapText('Biblio', 'nav button'); await B.tapText('À voir', '.kinds button'); await B.tapText('Film 0', '.open'); await B.see('Synopsis 0'); await B.tapText('Vu', '.acts button'); await wait(300);
 step('hors ligne : ouverture, bibliothèque, fiche déjà vue, modification');
 const s2 = await serve(dir, PORT); await B.setOfflineMode(false); 
-await A.goBack(); await wait(200); await A.tapText('Biblio', 'nav button'); await A.tapText('Bea', '.chip');
-await A.waitForFunction(() => /Vus\s+1/.test(document.querySelector('main').innerText), { timeout: 20000 }).catch(async (e) => { console.log(await A.$eval("main", (m) => m.innerText), await B.evaluate(() => document.body.innerText.slice(0, 200))); throw e; }); step('retour du réseau : la modification arrive chez l’autre');
+await A.goBack(); await wait(200); await A.tapText('Biblio', 'nav button'); await A.tapText('De qui'); await A.tapText('Bea', '.panel button');
+await A.waitForFunction(() => /Vu\s*1/.test(document.querySelector('main').innerText), { timeout: 20000 }).catch(async (e) => { console.log(await A.$eval("main", (m) => m.innerText), await B.evaluate(() => document.body.innerText.slice(0, 200))); throw e; }); step('retour du réseau : la modification arrive chez l’autre');
 
 dir.v = '/tmp/wl-2'; await B.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-await B.see('Nouvelle version', 15000); await B.screenshot({ path: '/tmp/s/maj.png' });
-await B.tapText('Mettre à jour'); await B.see('Nouveauté de test', 15000); await B.see('Watchlist'); assert.ok(!(await B.evaluate(() => document.body.innerText)).includes('Qui es-tu'));
+await B.see('Nouvelle version', 15000); await B.see('Nouveauté de test'); await B.screenshot({ path: '/tmp/s/maj.png' });
+await B.tapText('Mettre à jour'); await wait(2500); await B.see('Watchlist'); assert.ok(!(await B.$('dialog[open]')), 'fenêtre remontrée après coup'); assert.equal(await B.evaluate(() => localStorage.version), '9.9.9'); assert.ok(!(await B.evaluate(() => document.body.innerText)).includes('Qui es-tu'));
 step('mise à jour : message, bascule, nouveautés, identité conservée');
 
 // Données de la première version : session sans date de fin, entrées sans note TMDB.

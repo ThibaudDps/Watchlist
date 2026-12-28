@@ -11,7 +11,7 @@ Films et séries à partager en petit groupe : fiches, bibliothèque notée, rec
 Sans configuration Firebase, l'appli s'ouvre en mode démo.
 
 ## Publier une mise à jour
-Ajouter une ligne en haut de `src/changelog.js`, puis pousser sur `main`. Les téléphones détectent la nouvelle version à l'ouverture et affichent « Mettre à jour ».
+Ajouter une version en haut de `src/changelog.js`, puis pousser sur `main`. Les téléphones détectent la nouvelle version à l'ouverture et affichent une fenêtre avec ce qui a changé.
 
 ## Sources
 | Donnée | Source |

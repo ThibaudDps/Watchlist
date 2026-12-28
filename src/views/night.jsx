@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { cat, me, meId, others, libs, recos, myNights, invites, nights, startNight, vote, pick, open, back, replaceTop, setEntry, who, say, myLib } from '../lib/store.js';
 import { GENRES, SPANS, genresFor, buildDeck, matches, done, count, over } from '../lib/night.js';
 import { availability, brandStyle, openUrl } from '../lib/providers.js';
-import { Icon, Cover, Avatar, Empty, Faces, Where, RateInput, useLoad, ago, kind, today } from '../ui.jsx';
+import { Icon, Cover, Avatar, Empty, Faces, Where, Tabs, RateInput, useLoad, ago, kind, today } from '../ui.jsx';
 
 const names = (ids) => ids.map((i) => who(i).name).join(' et ');
 const shuffle = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
@@ -45,7 +45,7 @@ export function Match() {
       {others.value.length === 0 ? <Empty title="Il faut être deux"><button class="big" onClick={() => open({ v: 'me' })}>Inviter</button></Empty> : <>
         {invited.map((n) => <div class="invite" key={n.id}><Avatar m={who(n.by)} s={36} /><h2>{who(n.by).name} t'invite</h2><button class="big" onClick={() => open({ v: 'night', id: n.id })}>Jouer</button></div>)}
         <section><h2>Avec qui ?</h2><div class="duo">{others.value.map((m) => <button key={m.id} aria-pressed={guests.includes(m.id)} onClick={() => flip(m.id)}><Avatar m={m} s={52} />{m.name}</button>)}</div></section>
-        <div class="seg two"><button aria-pressed={film} onClick={() => setFilm(true)}>Film</button><button aria-pressed={!film} onClick={() => { setFilm(false); if (!genresFor(false).some((i) => i.n === g)) setG('Tous'); }}>Série</button></div>
+        <Tabs items={[[true, 'Film'], [false, 'Série']]} value={film} onChange={(v) => { setFilm(v); if (!genresFor(v).some((i) => i.n === g)) setG('Tous'); }} />
         <section><h2>Genre</h2><div class="chips scroll">{genresFor(film).map((i) => <button key={i.n} class="chip" aria-pressed={g === i.n} onClick={() => setG(i.n)}>{i.n}</button>)}</div></section>
         <section><h2>Durée</h2><div class="chips">{SPANS.map((i, k) => <button key={i.n} class="chip" aria-pressed={span === k} onClick={() => setSpan(k)}>{i.n}</button>)}</div></section>
         <button class="big" disabled={!guests.length || busy} onClick={go}>{busy ? '…' : 'Lancer'}</button>

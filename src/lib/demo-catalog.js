@@ -58,6 +58,7 @@ const VOICES = {
   m27205: ['Leonardo DiCaprio=Damien Ferrette', 'Joseph Gordon-Levitt=Alexis Victor', 'Elliot Page=Jessica Monceau', 'Tom Hardy=Patrice Baudrier', 'Ken Watanabe=Tōru Tanabe', 'Marion Cotillard=elle-même'],
   t66732: ['Winona Ryder=Claire Guyot', 'David Harbour=Stéphane Pouplard', 'Finn Wolfhard=Marie Facundo', 'Gaten Matarazzo=Kaycie Chase'],
 };
+export const where = async (k) => by(k).prov;
 export const french = async (_, k) => ({
   voices: (VOICES[k] ?? []).map((v) => ({ actor: v.split('=')[0], voice: v.split('=')[1], role: '' })),
   wiki: VOICES[k] ? `https://fr.wikipedia.org/wiki/${k === 'm27205' ? 'Inception' : 'Stranger_Things'}` : null, allocine: null,

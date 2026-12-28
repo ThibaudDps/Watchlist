@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { cat, me, myLib, setEntry, who } from './lib/store.js';
 import { AVATARS } from './avatars.jsx';
-import { availability, availabilityLabel } from './lib/providers.js';
+import { availability, availabilityLabel, brandStyle } from './lib/providers.js';
 
 const PATHS = {
   explorer: 'M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z',
@@ -49,24 +49,43 @@ export function Cover({ t, w = 342, eager }) {
 }
 export const kind = (t) => (t.k[0] === 'm' ? 'Film' : 'Série');
 /** Affiche + deux boutons directs : œil = vu, carte avec un plus = à voir. */
-export function Tile({ t, onClick, children, mark = true, w, eager }) {
+export function Tile({ t, onClick, children, mark = true, logos = true, w, eager }) {
   const e = myLib.value[t.k];
   const set = (s) => { navigator.vibrate?.(15); setEntry(t, e?.s === s ? null : { s, d: s === 'seen' ? e?.d ?? today() : null }); };
   return (
     <div class="tile">
-      <button class="open" aria-label={`${t.ti}${t.y ? `, ${t.y}` : ''}`} onClick={onClick}><Cover t={t} w={w} eager={eager} />{children}</button>
+      <div class="pic"><button class="open" aria-label={`${t.ti}${t.y ? `, ${t.y}` : ''}`} onClick={onClick}><Cover t={t} w={w} eager={eager} /></button>
       {mark && <div class="marks">
         <button aria-label={`Vu : ${t.ti}`} aria-pressed={e?.s === 'seen'} onClick={() => set('seen')}><Icon n="oeil" s={21} /></button>
         <button aria-label={`À voir : ${t.ti}`} aria-pressed={e?.s === 'todo'} onClick={() => set('todo')}><Icon n={e?.s === 'todo' ? 'carteok' : 'carteplus'} s={21} /></button>
       </div>}
+      </div>{(logos || children) && <div class="under">{logos && <Logos t={t} />}{children}</div>}
     </div>
   );
 }
-export const Logo = ({ p }) => (p.l && cat.poster(p.l, 92) ? <img class="logo" src={cat.poster(p.l, 92)} alt="" /> : <span class="logo" aria-hidden="true">{p.n[0]}</span>);
+export const Logo = ({ p }) => (p.l && cat.poster(p.l, 92) ? <img class="logo" src={cat.poster(p.l, 92)} alt="" /> : <span class="logo" style={brandStyle(p.n)} aria-hidden="true">{p.n[0]}</span>);
 export function Where({ d }) {
   if (!d) return <span class="where wait">…</span>;
   const a = availability(d.prov, me.value?.plat, d.out);
   return <span class={`where ${a.kind}`}>{availabilityLabel(a)}</span>;
+}
+/** Onglets soulignés, le même sélecteur partout. items : [valeur, libellé, compteur?] */
+export const Tabs = ({ items, value, onChange }) => (
+  <div class="kinds">{items.map(([k, n, c]) => <button key={k} aria-pressed={value === k} onClick={() => onChange(k)}>{n}{c != null && <span>{c}</span>}</button>)}</div>
+);
+
+/** Jusqu'à trois logos de plateformes, les tiens d'abord. Chargés quand l'affiche approche de l'écran. */
+export function Logos({ t }) {
+  const [near, setNear] = useState(false), el = useRef();
+  useEffect(() => {
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setNear(true); io.disconnect(); } }, { rootMargin: '300px' });
+    io.observe(el.current);
+    return () => io.disconnect();
+  }, []);
+  const [prov] = useLoad(() => (near ? cat.where(t.k) : Promise.resolve(null)), [near, t.k]);
+  const a = prov && availability(prov, me.value?.plat);
+  const list = a ? [...a.owned, ...a.incl.filter((p) => !a.owned.includes(p))] : [];
+  return <span class="logos" ref={el} role="img" aria-label={list.map((p) => p.n).join(', ') || undefined}>{list.slice(0, 3).map((p) => <Logo key={p.n} p={p} />)}{list.length > 3 && <small>+{list.length - 3}</small>}{a?.kind === 'paid' && <small>Location</small>}</span>;
 }
 export const Empty = ({ title, children }) => <div class="empty"><h2>{title}</h2>{children}</div>;
 

@@ -1,8 +1,16 @@
-// À chaque mise en ligne : ajouter une ligne en haut. Elle s'affiche après la mise à jour.
+// À chaque mise en ligne : ajouter une version en haut, avec des lignes courtes et sans jargon.
+// La modale de mise à jour affiche toutes les lignes ajoutées depuis la version installée.
 export const CHANGELOG = [
-  { v: '0.3.1', text: 'Trailers, boutons aux couleurs des plateformes, « Voir plus » plus discret.' },
-  { v: '0.3.0', text: 'Nouvelle fiche, avatars et compte réorganisé.' },
-  { v: '0.2.1', text: 'Interface plus sobre et plus fine.' },
-  { v: '0.2.0', text: 'Nouveau look, nouveautés en accueil, filtres et onglet Match.' },
-  { v: '0.1.0', text: 'Première version : fiches complètes, bibliothèque, recos et match du soir.' },
+  { v: '0.4.0', items: ['Logos des plateformes sous les affiches', 'Biblio : mêmes onglets et filtres que dans Explorer', 'Filtre plateforme dans la biblio', 'Cette fenêtre, pour savoir ce qui change'] },
+  { v: '0.3.1', items: ['Trailers', 'Boutons aux couleurs des plateformes'] },
+  { v: '0.3.0', items: ['Nouvelle fiche', 'Avatars à choisir', 'Compte réorganisé'] },
+  { v: '0.2.1', items: ['Interface plus sobre'] },
+  { v: '0.2.0', items: ['Nouveautés en accueil', 'Filtres', 'Onglet Match'] },
+  { v: '0.1.0', items: ['Première version'] },
 ];
+
+/** Ce qui a changé depuis une version donnée, du plus récent au plus ancien. */
+export function since(log, version) {
+  const i = log.findIndex((c) => c.v === version);
+  return (i < 0 ? log.slice(0, 1) : log.slice(0, i)).flatMap((c) => c.items).slice(0, 8);
+}

@@ -1,8 +1,13 @@
 import { defineConfig } from 'vite';
 import preact from '@preact/preset-vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { CHANGELOG } from './src/changelog.js';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 
+const changelog = {
+  name: 'changelog',
+  generateBundle() { this.emitFile({ type: 'asset', fileName: 'changelog.json', source: JSON.stringify(CHANGELOG) }); },
+};
 const head = {
   name: 'app-head',
   transformIndexHtml: (html) => html.replace('</head>', `<link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-180.png">
@@ -18,7 +23,7 @@ export default defineConfig(({ mode }) => (mode === 'demo' ? {
   build: { outDir: 'dist-demo', target: 'es2022', rollupOptions: { external: [/backend-firebase/] } },
 } : {
   base: './',
-  plugins: [preact(), head, VitePWA({
+  plugins: [preact(), head, changelog, VitePWA({
     manifest: false, injectRegister: false, registerType: 'prompt',
     workbox: {
       globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],

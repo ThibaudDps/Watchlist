@@ -13,6 +13,7 @@ await p.tapText('Recommander'); await p.tapText('Jade', '.pick button'); await w
 await p.goBack(); await p.goBack(); await wait(200);
 await p.tapText('Recos', 'nav button'); await wait(300); await shot('8-recos'); await overflow('recos');
 await p.tapText('Biblio', 'nav button'); await wait(300); await shot('9-biblio'); await overflow('biblio'); if (!(await p.$('[aria-label^="Get Out"]'))) throw new Error('marquage rapide perdu');
+await p.tapText('À voir', '.kinds button'); await p.tapText('Plateforme'); await p.tapText('Prime Video', '.panel button'); await wait(400); if ((await p.$$('main .tile')).length !== 1) throw new Error('filtre plateforme'); await shot('9-biblio-filtre');
 await p.tapText('Match', 'nav button'); await p.tapText('Camille', '.duo button'); await wait(200); await shot('10-match'); await overflow('match'); await p.tapText('Lancer'); await wait(500); await shot('11-carte');
 for (let i = 0; i < 40; i++) {
   if (await p.$('.match')) break;

@@ -1,9 +1,9 @@
 import { render } from 'preact';
-import { useEffect } from 'preact/hooks';
+import { useEffect, useRef } from 'preact/hooks';
 import '@fontsource-variable/urbanist/index.css';
 import './style.css';
 import { DEMO, start, gid, group, me, error, online, toast, tab, stack, open, unread, invites, leave } from './lib/store.js';
-import { updateReady, whatsNew, watchUpdates, applyUpdate } from './lib/update.js';
+import { news, watchUpdates, applyUpdate } from './lib/update.js';
 import { Icon, Avatar } from './ui.jsx';
 import { Explore, SearchView, FilterView, Recos, Library } from './views/tabs.jsx';
 import { Match, NightView } from './views/night.jsx';
@@ -34,11 +34,21 @@ function App() {
     </>
   );
 }
-const Update = () => (updateReady.value
-  ? <div class="update" role="status"><span>Nouvelle version</span><button onClick={applyUpdate}>Mettre à jour</button></div>
-  : whatsNew.value && <div class="update" role="status"><span><b>À jour.</b> {whatsNew.value}</span><button onClick={() => { whatsNew.value = null; }}>OK</button></div>);
+function News() {
+  const n = news.value, box = useRef();
+  useEffect(() => { if (n && !box.current.open) box.current.showModal(); }, [n]);
+  if (!n) return null;
+  const close = () => { news.value = null; };
+  return (
+    <dialog ref={box} aria-labelledby="news" onClose={close}>
+      <h2 id="news">{n.ready ? 'Nouvelle version' : 'Quoi de neuf'}</h2>
+      {n.items.length > 0 && <ul>{n.items.map((i) => <li key={i}>{i}</li>)}</ul>}
+      <div class="acts2">{n.ready ? <><button class="big" onClick={applyUpdate}>Mettre à jour</button><button class="link" onClick={close}>Plus tard</button></> : <button class="big" onClick={close}>OK</button>}</div>
+    </dialog>
+  );
+}
 const Toast = () => <div class="toast" role="status">{toast.value && <span>{toast.value}</span>}</div>;
-render(<><App /><Update /><Toast /></>, document.getElementById('app'));
+render(<><App /><News /><Toast /></>, document.getElementById('app'));
 start();
 navigator.storage?.persist?.().catch(() => {});
 if (import.meta.env.PROD && !DEMO && 'serviceWorker' in navigator) watchUpdates(`${import.meta.env.BASE_URL}sw.js`).catch(console.error);
