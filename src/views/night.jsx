@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { cat, me, meId, others, libs, recos, myNights, invites, nights, startNight, vote, pick, open, back, replaceTop, setEntry, who, say, myLib } from '../lib/store.js';
 import { GENRES, SPANS, genresFor, buildDeck, matches, done, count, over } from '../lib/night.js';
-import { availability, openUrl } from '../lib/providers.js';
+import { availability, brandStyle, openUrl } from '../lib/providers.js';
 import { Icon, Cover, Avatar, Empty, Faces, Where, RateInput, useLoad, ago, kind, today } from '../ui.jsx';
 
 const names = (ids) => ids.map((i) => who(i).name).join(' et ');
@@ -85,7 +85,7 @@ function Ticket({ t, n }) {
   const p = a && (a.owned[0] ?? a.incl[0]), href = p && openUrl(p, t.ti, d.prov.link);
   return (
     <div class="ticket"><Cover t={t} w={342} /><div><h2>{t.ti}</h2><p>{d?.min ? `${d.min} min, ` : ''}{names(n.who)}</p>
-      {!a ? <p>…</p> : p ? (href ? <a class="chip solid" href={href} target="_blank" rel="noreferrer">{p.n}<Icon n="lien" s={16} /></a> : <b>{p.n}</b>) : a.kind === 'paid' ? <b>Location</b> : a.kind === 'cinema' ? <b>Au cinéma</b> : <b>À trouver soi-même</b>}</div></div>
+      {!a ? <p>…</p> : p ? (href ? <a class="chip solid" style={brandStyle(p.n)} href={href} target="_blank" rel="noreferrer">{p.n}<Icon n="lien" s={16} /></a> : <b>{p.n}</b>) : a.kind === 'paid' ? <b>Location</b> : a.kind === 'cinema' ? <b>Au cinéma</b> : <b>À trouver soi-même</b>}</div></div>
   );
 }
 

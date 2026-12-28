@@ -10,6 +10,20 @@ export function mergeProviders(list = []) {
   return [...seen.values()];
 }
 
+// Couleur de chaque plateforme + texte lisible dessus (contraste vérifié dans les tests).
+// Les marques noires (Canal+, Apple TV) passent en blanc : du noir disparaîtrait sur notre fond.
+const DARK = '#17171f', LIGHT = '#ffffff';
+export const BRANDS = [
+  [/^netflix/i, '#e50914', LIGHT], [/prime video|^amazon/i, '#00a8e1', DARK], [/^disney/i, '#2450e6', LIGHT],
+  [/^canal/i, '#ffffff', DARK], [/^apple/i, '#ffffff', DARK], [/^(hbo )?max\b/i, '#6b3df0', LIGHT],
+  [/^paramount/i, '#0064ff', LIGHT], [/^crunchyroll/i, '#f47521', DARK], [/^arte/i, '#ff5a2b', DARK],
+  [/^(adn|animation digital)/i, '#2ba6ff', DARK], [/^rakuten/i, '#bf0000', LIGHT], [/^mubi/i, '#ffffff', DARK],
+];
+export function brandStyle(name) {
+  const b = BRANDS.find(([re]) => re.test(name));
+  return b ? `background:${b[1]};color:${b[2]}` : '';
+}
+
 const SEARCH = {
   Netflix: (q) => `https://www.netflix.com/search?q=${q}`,
   'Prime Video': (q) => `https://www.primevideo.com/search?phrase=${q}`,

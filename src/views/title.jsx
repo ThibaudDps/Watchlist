@@ -1,6 +1,6 @@
 import { useRef, useState } from 'preact/hooks';
 import { cat, me, myLib, libs, others, members, setEntry, sendReco, open, back, replaceTop, who } from '../lib/store.js';
-import { availability, openUrl } from '../lib/providers.js';
+import { availability, brandStyle, openUrl } from '../lib/providers.js';
 import { norm, sameRole } from '../lib/voices.js';
 import { Icon, Cover, Tile, Logo, Public, RateInput, Stars, Avatar, useLoad, today } from '../ui.jsx';
 
@@ -49,7 +49,7 @@ function Cast({ d }) {
 }
 function Links({ d, fr }) {
   const l = [
-    ['Bande-annonce', d.trailer], ['AlloCiné', fr?.allocine], ['Wikipédia', fr?.wiki],
+    ['AlloCiné', fr?.allocine], ['Wikipédia', fr?.wiki],
     ['IMDb', /^tt/.test(d.imdb ?? '') && `https://www.imdb.com/title/${d.imdb}/`], ['Site officiel', /^https?:/.test(d.web ?? '') && d.web],
   ].filter(([, u]) => u);
   return l.length > 0 && <section><h2>Liens</h2><p class="chips">{l.map(([n, u]) => <a class="chip" key={n} href={u} target="_blank" rel="noreferrer">{n}</a>)}</p></section>;
@@ -110,13 +110,18 @@ function Review({ t }) {
   );
 }
 
-/** Barre du bas : ouvre la plateforme quand il y en a une, sinon dit simplement où en est le titre. */
+/** Boutons du bas : la plateforme, à sa couleur, et la bande-annonce s'il y en a une. */
 function Watch({ d }) {
-  if (!d) return <div class="watch off">…</div>;
+  if (!d) return <footer class="watch"><span class="big off">…</span></footer>;
   const a = availability(d.prov, me.value?.plat, d.out), p = a.owned[0] ?? a.incl[0];
   const href = p ? openUrl(p, d.ti, d.prov.link) : a.kind === 'paid' ? d.prov.link : null;
   const text = p ? `Regarder sur ${p.n}` : { paid: 'Louer ou acheter', cinema: 'Au cinéma', none: 'À trouver soi-même' }[a.kind];
-  return href ? <a class="watch" href={href} target="_blank" rel="noreferrer">{text}</a> : <div class="watch off">{text}</div>;
+  return (
+    <footer class="watch">
+      {href ? <a class="big" style={p ? brandStyle(p.n) : ''} href={href} target="_blank" rel="noreferrer"><span>{text}</span></a> : <span class="big off">{text}</span>}
+      {d.trailer && <a class="ghost" href={d.trailer.url} target="_blank" rel="noreferrer" aria-label={`Bande-annonce${d.trailer.fr ? '' : ' en version originale'}`}><Icon n="play" s={18} />Trailer{!d.trailer.fr && <small>VO</small>}</a>}
+    </footer>
+  );
 }
 function Art({ d, t, err }) {
   if (!d && !err) return <div class="art" />;

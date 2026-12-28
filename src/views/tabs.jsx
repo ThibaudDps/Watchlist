@@ -65,7 +65,7 @@ function usePages(load, key) {
 }
 const Wall = ({ p }) => (p.err && !p.list ? <Oops err={p.err} retry={p.next} /> : p.list?.length === 0 ? <Empty title="Rien ici"><button class="ghost" onClick={() => setX({ g: 'Tous', y: 0, p: 'all' })}>Effacer les filtres</button></Empty> : <>
   <div class="grid">{(p.list ?? Array(9).fill(null)).map((t, i) => (t ? <Tile key={t.k} t={t} onClick={() => show(t)} /> : <span class="tile wait" key={i} />))}</div>
-  {p.list && !p.end && <button class="ghost more" disabled={p.busy} onClick={p.next}>{p.busy ? '…' : 'Voir plus'}</button>}</>);
+  {p.list && !p.end && <button class="more" disabled={p.busy} onClick={p.next}>{p.busy ? '…' : 'Voir plus'}</button>}</>);
 
 function Slides({ list }) {
   return <div class="slides">{(list ?? [null, null]).map((t, i) => (t ? <Slide key={t.k} t={t} eager={i < 2} /> : <span class="slide wait" key={i} />))}</div>;

@@ -76,7 +76,15 @@ export const platforms = () => cached('platforms', 7 * D, async () => {
     .map((p) => ({ id: p.provider_id, n: p.provider_name.replace(/^Amazon Prime Video$/, 'Prime Video'), l: p.logo_path }));
 });
 
-export const details = (k) => cached(`d3:${k}`, D, async () => {
+const HOSTS = { YouTube: 'https://www.youtube.com/watch?v=', Vimeo: 'https://vimeo.com/' };
+/** La bande-annonce française d'abord, sinon la version d'origine, sinon un teaser. */
+export function pickTrailer(vids) {
+  const score = (v) => (v.type === 'Trailer' ? 4 : 0) + (v.iso_639_1 === 'fr' ? 2 : 0) + (v.official ? 1 : 0);
+  const v = vids.filter((x) => HOSTS[x.site] && ['Trailer', 'Teaser'].includes(x.type)).sort((a, b) => score(b) - score(a))[0];
+  return v ? { url: HOSTS[v.site] + encodeURIComponent(v.key), fr: v.iso_639_1 === 'fr' } : null;
+}
+
+export const details = (k) => cached(`d4:${k}`, D, async () => {
   const film = k[0] === 'm', id = k.slice(1), path = `/${film ? 'movie' : 'tv'}/${id}`;
   const credits = film ? 'credits' : 'aggregate_credits';
   const r = await tmdb(path, {
@@ -92,8 +100,8 @@ export const details = (k) => cached(`d3:${k}`, D, async () => {
   // Sorties françaises : 2-3 = cinéma, 4 = numérique, 5 = physique, 6 = télévision.
   const out = r.release_dates?.results?.find((x) => x.iso_3166_1 === 'FR')?.release_dates ?? [];
   const dateOf = (...types) => out.filter((x) => types.includes(x.type)).map((x) => x.release_date.slice(0, 10)).sort()[0] ?? null;
-  const vids = r.videos?.results?.filter((v) => v.site === 'YouTube') ?? [];
-  const trailer = vids.find((v) => v.type === 'Trailer' && v.iso_639_1 === 'fr') ?? vids.find((v) => v.type === 'Trailer') ?? vids[0];
+  const vids = r.videos?.results ?? [];
+  const trailer = pickTrailer(vids);
   return {
     ...toRef(r, film ? 'movie' : 'tv'),
     orig: film ? r.original_title : r.original_name,
@@ -122,7 +130,7 @@ export const details = (k) => cached(`d3:${k}`, D, async () => {
     cast: r[credits].cast.slice(0, 40).map((c) => ({ n: c.name, c: c.character ?? c.roles?.[0]?.character ?? '', p: c.profile_path })),
     vote: r.vote_count > 10 ? Math.round(r.vote_average * 10) / 10 : null,
     prov: { link: fr.link ?? null, incl: prov('flatrate', 'free', 'ads'), paid: prov('rent', 'buy') },
-    trailer: trailer ? `https://www.youtube.com/watch?v=${trailer.key}` : null,
+    trailer,
     imdb: r.external_ids?.imdb_id ?? null,
     wd: r.external_ids?.wikidata_id ?? null,
     web: r.homepage || null,
