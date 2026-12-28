@@ -124,11 +124,12 @@ function Streaming() {
   const genres = (v.g.n ? v.g : GENRES.find((g) => g.n === v.g))?.[v.type];
   const platforms = v.p === 'mine' ? mine() : v.p === 'all' ? [] : [v.p];
   const opt = { film, genres, platforms }, key = JSON.stringify([film, genres, platforms.map((p) => p.id)]);
-  const [top] = useLoad(() => cat.fresh(opt), [key]);
+  const direct = trail.value.length > 0; // venu d'un genre touché sur une fiche : la liste, sans les nouveautés
+  const [top] = useLoad(() => (direct ? Promise.resolve([]) : cat.fresh(opt)), [key, direct]);
   const p = usePages((page) => cat.browse({ ...opt, from: YEARS[v.y].from, to: YEARS[v.y].to, sort: SORTS[v.s].v, page }), key + v.y + v.s);
   const chips = [['s', v.s > 0 && SORTS[v.s].n], ['g', v.g !== 'Tous' && genreName(v.g)], ['p', platName(v.p)], ['y', v.y > 0 && YEARS[v.y].n]];
   return <>
-    {!v.y && !v.s && top?.length !== 0 && <section><h2>Nouveautés</h2><Slides key={key} list={top} /></section>}
+    {!direct && !v.y && !v.s && top?.length !== 0 && <section><h2>Nouveautés</h2><Slides key={key} list={top} /></section>}
     <section><h2>{film ? 'Films' : 'Séries'}</h2>
       <Filters scope="explorer" chips={chips} />
       <Wall p={p} /></section>

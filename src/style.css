@@ -96,7 +96,7 @@ nav i{position:absolute;top:4px;left:calc(50% + 7px);min-width:16px;height:16px;
 .fold{border-top:1px solid var(--line)}.fold+.fold{margin-top:-28px}summary{min-height:52px;display:flex;align-items:center;cursor:pointer;font-weight:600}.fold>summary{justify-content:space-between;font-size:17px;font-weight:700;list-style:none}.fold>summary::-webkit-details-marker{display:none}.fold>summary .icon{color:var(--soft)}.fold[open]>summary .icon{rotate:180deg}
 dl{margin:0 0 16px;display:grid;gap:12px}dl div{display:grid;grid-template-columns:minmax(0,38%) minmax(0,1fr);gap:12px}dt{color:var(--soft)}dd{margin:0}
 .seasons{display:grid;margin-bottom:12px}.seasons summary,.seasons .row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px}.seasons b{font-weight:600}.seasons span{color:var(--soft);font-weight:500}.seasons details p{padding-bottom:12px;color:var(--soft)}
-.send{display:grid;gap:12px}.ghost:disabled{color:var(--soft)}
+.done{align-content:center;justify-items:center;text-align:center}.done .cover{width:120px}
 details:not(.fold){display:grid;gap:14px}details:not(.fold)>*+*{margin-top:12px}.seasons details>*+*{margin-top:0}footer{font-size:13px}
 .welcome{height:100dvh;align-content:center;max-width:420px;gap:16px}.welcome h1{font-size:30px}.welcome .lead{color:var(--soft);margin-bottom:12px}.welcome form{display:grid;gap:18px}
 

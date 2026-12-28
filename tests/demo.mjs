@@ -13,14 +13,14 @@ await p.tapText('Séries', '.kinds button'); await wait(300); await p.tapText('A
 await p.tapText('Chercher'); await p.type('#recherche', 'inception'); await wait(700); await p.tapText('Inception', '.screen .open'); await p.see('Damien Ferrette'); await wait(300); await shot('5-fiche');
 await p.tapText('Christopher Nolan', '.first .name-link'); await wait(300); await shot('17-personne'); await overflow('personne'); await p.goBack(); await wait(200);
 const onTitle = async (n) => { if (!(await p.$('.film'))) throw new Error(`fiche perdue : ${n}`); };
-await p.tapText('Explorer : Aventure', '.tags button'); await wait(400); await shot('6-genre'); await overflow('genre');
+await p.tapText('Explorer : Aventure', '.tags button'); await wait(400); await shot('6-genre'); if (await p.$('.slides')) throw new Error('nouveautés affichées depuis un genre'); await overflow('genre');
 if (await p.$('.film')) throw new Error('Explorer caché par la fiche');
 if (!(await p.$('.chip[aria-label="Genre Aventure"][aria-pressed=true]')) || (await p.$('.chip[aria-label^="Année"][aria-pressed=true]'))) throw new Error('filtre genre');
 await p.tapText('Genre', '.chip'); await wait(200); await p.goBack(); await wait(200); // un écran ouvert par-dessus se referme seul
 await p.goBack(); await wait(400); await onTitle('retour Android');
 await p.tapText('Explorer : Aventure', '.tags button'); await wait(300); await p.tapText('Retour à Inception', '.from-title'); await wait(400); await onTitle('retour écran');
 await p.tapText('Vu', '.acts button'); await p.tapText('4 sur 5'); await wait(150); await shot('6-coche'); await p.evaluate(() => { document.querySelector('.title').scrollTop = 780; }); await wait(200); await shot('6-fiche-bas');
-await p.tapText('Recommander'); await p.tapText('Jade', '.pick button'); await wait(200); await shot('7-reco'); await p.tapText('Envoyer', '.big'); await p.see('Reco envoyée à Jade'); if (await p.$('.send')) throw new Error('écran resté ouvert');
+await p.tapText('Recommander'); await p.tapText('Jade', '.pick button'); await wait(200); await shot('7-reco'); await p.tapText('Envoyer'); await p.see('Envoyé'); await p.tapText('Terminé');
 await p.goBack(); await p.goBack(); await wait(200);
 await p.tapText('Recos', 'nav button'); await wait(300); await shot('8-recos');
 const n = (await p.$$('.reco')).length; await p.tapText('Supprimer la reco', '.drop'); await wait(200); if ((await p.$$('.reco')).length !== n - 1 || (await p.$('.film'))) throw new Error('reco non supprimée'); await p.tapText('Annuler', '.toast button'); await wait(200); if ((await p.$$('.reco')).length !== n) throw new Error('reco non rétablie'); await overflow('recos');
@@ -37,6 +37,6 @@ if (await p.$('.abos .chip') || (await p.$$('.have .logo')).length !== 2) throw 
 // La barre du bas efface le chemin de retour ; un genre de série ouvre l'onglet Séries.
 await p.goBack(); await wait(200); await p.tapText('Explorer', 'nav button'); await p.tapText('Chercher'); await p.type('#recherche', 'bryan'); await wait(700); await shot('18-loupe'); await p.tapText('Bryan Cranston', '.people-row button'); await p.waitForSelector('.who'); await p.goBack(); await wait(200); await p.evaluate(() => { document.querySelector('#recherche').select(); }); await p.type('#recherche', 'breaking'); await wait(700); await p.tapText('Breaking Bad', '.screen .open'); await p.tapText('Explorer : Drame', '.tags button'); await wait(400);
 if (!(await p.$eval('.kinds [aria-pressed=true]', (e) => e.textContent.includes('Séries')))) throw new Error('mauvais onglet');
-await p.tapText('Explorer', 'nav button'); await wait(300); await p.see('On regarde quoi'); if (await p.evaluate(() => history.state?.i)) throw new Error('historique non vidé');
+await p.tapText('Explorer', 'nav button'); await wait(300); await p.see('On regarde quoi'); await p.waitForSelector('.slides'); if (await p.evaluate(() => history.state?.i)) throw new Error('historique non vidé');
 console.log('démo ok, erreurs :', p.errors);
 await b.close(); s.close();
