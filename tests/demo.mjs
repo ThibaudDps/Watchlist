@@ -9,6 +9,7 @@ await p.evaluate(() => scrollTo(0, 720)); await p.tapText('Vu : Get Out'); await
 await p.tapText('Genre'); await wait(300); await shot('3-filtre'); await p.tapText('Comédie', '.panel button'); await wait(300); if (await p.$('.panel')) throw new Error('filtre resté ouvert');
 await p.tapText('Séries', '.kinds button'); await wait(300); await p.tapText('Au cinéma', '.kinds button'); await p.see('Bientôt'); await p.evaluate(() => scrollTo(0, 0)); await wait(200); await shot('4-cinema'); await overflow('cinéma');
 await p.tapText('Chercher'); await p.type('#recherche', 'inception'); await wait(700); await p.tapText('Inception', '.screen .open'); await p.see('Damien Ferrette'); await wait(300); await shot('5-fiche');
+await p.tapText('Christopher Nolan', '.first .name-link'); await wait(300); await shot('17-personne'); await overflow('personne'); await p.goBack(); await wait(200);
 const onTitle = async (n) => { if (!(await p.$('.film'))) throw new Error(`fiche perdue : ${n}`); };
 await p.tapText('Explorer : Aventure', '.tags button'); await wait(400); await shot('6-genre'); await overflow('genre');
 if (await p.$('.film')) throw new Error('Explorer caché par la fiche');
@@ -16,7 +17,7 @@ if (!(await p.$('.chip[aria-label="Genre Aventure"][aria-pressed=true]')) || (aw
 await p.tapText('Genre', '.chip'); await wait(200); await p.goBack(); await wait(200); // un écran ouvert par-dessus se referme seul
 await p.goBack(); await wait(400); await onTitle('retour Android');
 await p.tapText('Explorer : Aventure', '.tags button'); await wait(300); await p.tapText('Retour à Inception', '.from-title'); await wait(400); await onTitle('retour écran');
-await p.tapText('Vu', '.acts button'); await p.tapText('4 sur 5'); await p.evaluate(() => { document.querySelector('.title').scrollTop = 780; }); await wait(200); await shot('6-fiche-bas');
+await p.tapText('Vu', '.acts button'); await p.tapText('4 sur 5'); await wait(150); await shot('6-coche'); await p.evaluate(() => { document.querySelector('.title').scrollTop = 780; }); await wait(200); await shot('6-fiche-bas');
 await p.tapText('Recommander'); await p.tapText('Jade', '.pick button'); await wait(200); await shot('7-reco'); await p.tapText('Envoyer'); await p.see('Envoyé'); await p.tapText('Terminé');
 await p.goBack(); await p.goBack(); await wait(200);
 await p.tapText('Recos', 'nav button'); await wait(300); await shot('8-recos'); await overflow('recos');
@@ -31,7 +32,7 @@ await p.tapText('Tirer au sort'); await p.see('Ce sera'); await p.tapText('Tous 
 await p.goBack(); await wait(200); await p.tapText('Groupe et profil'); await wait(300); await p.tapText('Changer'); await p.tapText('Chat', '.ava button'); await wait(200); await shot('14-profil'); await p.evaluate(() => { document.querySelector('.sheet').scrollTop = 900; }); await wait(150); await shot('15-profil-bas'); await overflow('profil');
 if (await p.$('.abos .chip') || (await p.$$('.have .logo')).length !== 2) throw new Error('abos repliés'); await p.tapText('Mes abos', '.abos h2 button'); await p.see('Disney+'); await wait(150); await shot('16-abos'); await p.tapText('Mes abos', '.abos h2 button');
 // La barre du bas efface le chemin de retour ; un genre de série ouvre l'onglet Séries.
-await p.goBack(); await wait(200); await p.tapText('Explorer', 'nav button'); await p.tapText('Chercher'); await p.type('#recherche', 'breaking'); await wait(700); await p.tapText('Breaking Bad', '.screen .open'); await p.tapText('Explorer : Drame', '.tags button'); await wait(400);
+await p.goBack(); await wait(200); await p.tapText('Explorer', 'nav button'); await p.tapText('Chercher'); await p.type('#recherche', 'bryan'); await wait(700); await shot('18-loupe'); await p.tapText('Bryan Cranston', '.people-row button'); await p.waitForSelector('.who'); await p.goBack(); await wait(200); await p.evaluate(() => { document.querySelector('#recherche').select(); }); await p.type('#recherche', 'breaking'); await wait(700); await p.tapText('Breaking Bad', '.screen .open'); await p.tapText('Explorer : Drame', '.tags button'); await wait(400);
 if (!(await p.$eval('.kinds [aria-pressed=true]', (e) => e.textContent.includes('Séries')))) throw new Error('mauvais onglet');
 await p.tapText('Explorer', 'nav button'); await wait(300); await p.see('On regarde quoi'); if (await p.evaluate(() => history.state?.i)) throw new Error('historique non vidé');
 console.log('démo ok, erreurs :', p.errors);

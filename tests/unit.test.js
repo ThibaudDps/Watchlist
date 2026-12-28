@@ -4,7 +4,7 @@ import { parseLine, norm, sameRole } from '../src/lib/voices.js';
 import { availability, availabilityLabel, mergeProviders, BRANDS, brandStyle } from '../src/lib/providers.js';
 import { CHANGELOG, since } from '../src/changelog.js';
 import { duoId, duoOf, matches, feed } from '../src/lib/night.js';
-import { toRef, pickTrailer } from '../src/lib/catalog.js';
+import { toRef, pickTrailer, credits } from '../src/lib/catalog.js';
 
 test('voix françaises : formats Wikipédia', () => {
   assert.deepEqual(parseLine('Leonardo DiCaprio (VF : Damien Ferrette ; VQ : Joël Legendre) : Dominic « Dom » Cobb, l’extracteur'), { actor: 'Leonardo DiCaprio', voice: 'Damien Ferrette', role: 'Dominic « Dom » Cobb' });
@@ -72,4 +72,11 @@ test('nouveautés : tout ce qui a changé depuis la version installée', () => {
   assert.deepEqual(since(log, '1'), ['c', 'b']);
   assert.deepEqual(since(log, 'inconnue'), ['c']);
   assert.ok(CHANGELOG.every((c) => c.v && c.items.length));
+});
+test('filmographie : connus d’abord, sans doublon ni plateau télé', () => {
+  const c = (id, o = {}) => ({ id, media_type: 'movie', title: `F${id}`, vote_count: id, genre_ids: [18], character: 'X', ...o });
+  const tv = (id, g, character = 'X') => c(id, { media_type: 'tv', name: `S${id}`, genre_ids: [g], character });
+  const r = credits({ name: 'N', known_for_department: 'Acting', combined_credits: { cast: [c(1), c(5), c(5), tv(9, 10767), tv(8, 18), c(7, { character: 'Self (archive)' })], crew: [c(3, { job: 'Director' }), c(4, { job: 'Producer' }), c(2, { job: 'Writer' })] } });
+  assert.deepEqual(ks(r.acted), ['t8', 'm5', 'm1']); assert.deepEqual(ks(r.made), ['m3']);
+  assert.deepEqual(ks(credits({ name: 'N', combined_credits: { cast: [], crew: [c(2, { job: 'Writer' })] } }).made), ['m2']);
 });

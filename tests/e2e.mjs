@@ -21,12 +21,14 @@ function mock(u) {
   if (p === '/collection/7') return { parts: films.slice(0, 3) };
   if (p === '/configuration') return {};
   if (p === '/watch/providers/movie') return { results: [{ provider_id: 8, provider_name: 'Netflix', logo_path: null, display_priorities: { FR: 1 } }] };
+  if (p === '/search/person') return { results: [{ id: 50, name: 'Jean Test', profile_path: null, known_for_department: 'Acting', known_for: [{}] }, { id: 60, name: 'Jean Testard', profile_path: null, known_for: [{}] }] };
+  if (/^\/person\//.test(p)) return { name: 'Jean Test', profile_path: null, known_for_department: 'Acting', combined_credits: { cast: films.slice(0, 3).map((f) => ({ ...f, character: 'Marc' })), crew: [{ ...films[4], job: 'Director' }] } };
   if (/\/images$/.test(p)) return { posters: [{ file_path: '/nue.jpg' }] };
   if (/watch\/providers$/.test(p)) return { results: prov(+p.split('/')[2] - 100) };
   if (/^\/movie\/\d+$/.test(p)) {
     const i = +p.split('/')[2] - 100;
     return { ...films[i], genres: [{ id: 35, name: 'Comédie' }], overview: `Synopsis ${i}`, runtime: 95, vote_count: 500, vote_average: 7.44, homepage: '', status: 'Released', images: { posters: [{ file_path: '/sans-texte.jpg' }] }, original_language: 'ko', production_countries: [{ iso_3166_1: 'KR' }], belongs_to_collection: { id: 7, name: 'Saga Test' }, release_dates: { results: [{ iso_3166_1: 'FR', release_dates: [{ type: 3, certification: '12', release_date: '2020-02-12T00:00:00.000Z' }] }] }, videos: { results: [{ type: 'Trailer', iso_639_1: 'fr', site: 'YouTube', key: 'abc' }] }, recommendations: { results: [] },
-      credits: { crew: [{ job: 'Director', name: 'Réal' }, { job: 'Original Music Composer', name: 'Compo' }], cast: [{ name: 'Jean Test', character: 'Marc', profile_path: null }] }, external_ids: { imdb_id: 'tt1', wikidata_id: 'Q1' }, 'watch/providers': { results: prov(i) } };
+      credits: { crew: [{ job: 'Director', id: 51, name: 'Réal' }, { job: 'Original Music Composer', name: 'Compo' }], cast: [{ id: 50, name: 'Jean Test', character: 'Marc', profile_path: null }] }, external_ids: { imdb_id: 'tt1', wikidata_id: 'Q1' }, 'watch/providers': { results: prov(i) } };
   }
   return { results: +(u.searchParams.get('page') ?? 1) > 2 ? [] : films };
 }
@@ -55,11 +57,13 @@ await B.see('Ana'); await B.type('#prenom', 'Bea'); await B.tapText('Entrer'); a
 
 await A.tapText('Groupe et profil'); await A.tapText('Netflix'); await A.tapText('Changer'); await A.tapText('Robot'); await B.waitForSelector('.duo .avatar svg, .avatar svg', { timeout: 3000 }).catch(() => {}); await A.goBack(); await wait(200);
 await A.tapText('Explorer', 'nav button'); await A.see('Nouveautés'); await A.tapText('Voir plus'); await A.tapText('Film 0', '.open'); await A.see('Paul Voix'); await A.tapText('Détails'); await A.see('12 février 2020'); await A.see('12 ans et plus'); await A.see('Corée du Sud'); await A.see('Compo'); await A.see('Saga Test'); await A.see('ton abo'); await A.see('Regarder sur Netflix'); assert.match(await A.$eval('.watch a.big', (a) => a.href), /netflix\.com/); assert.equal(await A.$eval('.watch a.ghost', (a) => a.href), 'https://www.youtube.com/watch?v=abc'); await A.see('AlloCiné'); await A.see('Anne Doublure');
+await A.tapText('Jean Test', '.cast button'); await A.waitForSelector('.who'); await A.see('Derrière la caméra'); assert.equal((await A.$$('.layer:not([inert]) .tile .open')).length, 3); await A.tapText('Derrière la caméra'); await A.waitForSelector('.layer:not([inert]) [aria-label^="Film 4"]'); await A.goBack(); await wait(200); await A.see('Paul Voix');
 step('fiche : voix, dates, équipe, saga, plateforme, liens');
 await A.tapText('Recommander'); await A.tapText('Bea', '.pick button'); await A.type('#mot', 'Fonce'); await A.tapText('Envoyer'); await A.tapText('Terminé'); await A.goBack();
 await B.waitForSelector('nav i'); await B.tapText('Recos'); await B.see('Fonce'); await B.tapText('À voir : Film 0', '.reco button'); await wait(300);
 await A.tapText('Recos', 'nav button'); await A.tapText('Envoyées'); await A.see('veut le voir'); step('reco reçue en direct, réaction visible par l’expéditeur');
 
+await A.tapText('Chercher'); await A.type('#recherche', 'jean test'); await A.waitForSelector('.people-row button'); assert.equal((await A.$$('.people-row li')).length, 1, 'homonyme inconnu affiché'); await A.tapText('Jean Test', '.people-row button'); await A.waitForSelector('.who'); await A.goBack(); await wait(150); await A.goBack(); await wait(150); step('personnes : loupe et casting mènent à la filmographie');
 await A.tapText('Explorer', 'nav button'); await A.tapText('Vu : Film 5', '.grid button'); await wait(300);
 const front = (p) => p.$eval('.card:not(.under) h2', (h) => h.textContent);
 await B.tapText('Match', 'nav button'); await B.see('Pas encore de match'); await B.tapText('Swiper avec Ana'); await B.waitForSelector('.card h2');

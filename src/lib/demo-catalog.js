@@ -27,8 +27,8 @@ export const ALL = RAW.split('\n').map((l) => {
   const film = k[0] === 'm';
   return {
     k, ti, y: +y, p: null, g: g.split(',').map(Number), genres: g.split(',').map((x) => G[x]), ov,
-    min: film ? +len : null, seasons: film ? null : parseInt(len, 10), by: by.split(', '),
-    cast: cast.split(';').map((c) => { const [n, r] = c.split('='); return { n, c: r }; }),
+    min: film ? +len : null, seasons: film ? null : parseInt(len, 10), by: by.split(', '), dirs: by.split(', ').map((n) => ({ i: n, n, p: null })),
+    cast: cast.split(';').map((c) => { const [n, r] = c.split('='); return { i: n, n, c: r }; }),
     prov: { link: null, incl: prov ? prov.split(',').map((i) => P[i]) : [], paid: [] },
     parts: film ? [] : Array.from({ length: parseInt(len, 10) }, (_, i) => ({ n: i + 1 })), vote: null, v: null, trailer: null, web: null, imdb: k, wd: k,
   };
@@ -42,7 +42,15 @@ ALL.forEach((t) => Object.assign(t, FULL[t.k], { v: FULL[t.k]?.vote ?? null }));
 const by = (k) => ALL.find((t) => t.k === k);
 const flat = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 export const poster = () => null;
-export const search = async (q) => ALL.filter((t) => flat(`${t.ti} ${t.by} ${t.cast.map((c) => c.n)}`).includes(flat(q)));
+const names = [...new Set(ALL.flatMap((t) => [...t.by, ...t.cast.map((c) => c.n)]))];
+export const person = async (n) => {
+  const acted = ALL.filter((t) => t.cast.some((c) => c.n === n)), made = ALL.filter((t) => t.by.includes(n));
+  return { n, p: null, job: made.length > acted.length ? 'Directing' : 'Acting', acted, made };
+};
+export const search = async (q) => ({
+  titles: ALL.filter((t) => flat(t.ti).includes(flat(q))),
+  people: await Promise.all(names.filter((n) => flat(n).includes(flat(q))).slice(0, 8).map(async (n) => ({ i: n, ...(await person(n)) }))),
+});
 const pickAll = ({ film, genres, platforms, from, to }) => ALL.filter((t) => (t.k[0] === 'm') === film && (!genres?.length || t.g.some((g) => genres.includes(g)))
   && (!platforms?.length || t.prov.incl.some((p) => platforms.some((x) => x.id === p.id))) && (!from || t.y >= +from.slice(0, 4)) && (!to || t.y <= +to.slice(0, 4)));
 export const browse = async (o) => ((o.page ?? 1) > 2 ? [] : pickAll(o).sort((a, b) => b.y - a.y).slice(((o.page ?? 1) - 1) * 9, (o.page ?? 1) * 9));

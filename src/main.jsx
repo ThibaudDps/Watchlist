@@ -5,17 +5,16 @@ import './style.css';
 import { DEMO, start, gid, group, me, error, online, toast, tab, stack, open, unread, newMatches, leave, goTab } from './lib/store.js';
 import { news, watchUpdates, applyUpdate } from './lib/update.js';
 import { Icon, Avatar, Mark, Solid } from './ui.jsx';
-import { Explore, SearchView, FilterView, Recos, Library } from './views/tabs.jsx';
+import { Explore, SearchView, PersonView, FilterView, Recos, Library } from './views/tabs.jsx';
 import { Match, DuoView } from './views/night.jsx';
 import { TitleView, RecoView } from './views/title.jsx';
 import { Welcome, WhoAreYou, MeView } from './views/group.jsx';
 
 const TABS = [['explorer', 'Explorer', Explore], ['match', 'Match', Match], ['recos', 'Recos', Recos], ['biblio', 'Biblio', Library]];
-const VIEWS = { title: TitleView, reco: RecoView, duo: DuoView, me: MeView, search: SearchView, filter: FilterView };
+const VIEWS = { title: TitleView, reco: RecoView, duo: DuoView, me: MeView, search: SearchView, person: PersonView, filter: FilterView };
 
 function App() {
   const top = stack.value.length;
-  useEffect(() => { const s = document.querySelector('.layer:last-of-type .screen'); if (s) s.scrollTop = 0; }, [top]);
   if (!gid.value) return <Welcome />;
   if (error.value === 'missing') return <div class="screen welcome"><h1>Groupe introuvable</h1><p class="lead">Le lien est incomplet ou le groupe n'existe plus.</p><button class="big" onClick={leave}>Recommencer</button></div>;
   if (!group.value) return <div class="boot"><Mark /><p>{error.value ? 'La synchronisation est refusée par le serveur.' : online.value ? <span class="sr">Ouverture</span> : 'Première ouverture : il faut du réseau.'}</p></div>;

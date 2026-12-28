@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { cat, me, myLib, say, setEntry, who } from './lib/store.js';
+import { cat, open, me, myLib, say, setEntry, who } from './lib/store.js';
 import { LOGO } from './logo.js';
 import { AVATARS } from './avatars.jsx';
 import { availability, availabilityLabel, brandStyle } from './lib/providers.js';
@@ -12,7 +12,6 @@ const PATHS = {
   biblio: 'M7 4h10a1 1 0 0 1 1 1v15l-6-4.2L6 20V5a1 1 0 0 1 1-1z',
   oeil: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
   carteplus: 'M19 10V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M17.5 14v7M14 17.5h7',
-  carteok: 'M19 10V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M14 17.5l2.5 2.5 4.5-5',
   dos: 'M15 5l-7 7 7 7', bas: 'M7 10l5 5 5-5', croix: 'M6 6l12 12M18 6 6 18', coche: 'M5 12.5 10 17.5 19.5 7',
   annuler: 'M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10h-4', plus: 'M12 5v14M5 12h14', lien: 'M8 16 17 7M9 7h8v8', play: 'M8 5.5v13l10.5-6.5z',
   des: 'M5 5h14v14H5zM9 9h.01M15 15h.01M12 12h.01M15 9h.01M9 15h.01',
@@ -29,6 +28,16 @@ export const Solid = ({ n }) => <svg class="icon" viewBox="0 0 24 24" fill="curr
 export const Icon = ({ n, s = 24 }) => (
   <svg class="icon" width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={PATHS[n]} /></svg>
 );
+/** Vu, en cours, à voir : en contour au repos, pleines une fois cochées. */
+const ON = {
+  oeil: ['M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z', 'M12 9.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8z', true],
+  carteplus: ['M7 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', 'M8.7 12.2l2.4 2.4 4.3-5'],
+  play: [PATHS.play, ''],
+};
+export const Toggle = ({ n, on, s = 24 }) => (!on ? <Icon n={n} s={s} /> : (
+  <svg class="icon" width={s} height={s} viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d={ON[n][0]} fill="currentColor" stroke="currentColor" /><path d={ON[n][1]} fill={ON[n][2] ? 'var(--hot-ink)' : 'none'} stroke="var(--hot-ink)" stroke-width={ON[n][2] ? 0 : 2} /></svg>
+));
 export const Star = ({ on }) => (
   <svg width="1em" height="1em" viewBox="0 0 24 24" class={on ? 'star on' : 'star'} aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z" /></svg>
 );
@@ -70,8 +79,8 @@ export function Tile({ t, onClick, mark = true, logos = true }) {
       <button class="open" aria-label={label(t)} onClick={onClick}><Cover t={t} /></button>
       {logos && <Logos t={t} max={2} />}
       {mark && <div class="marks">
-        <button aria-label={`Vu : ${t.ti}`} aria-pressed={e?.s === 'seen'} onClick={() => set('seen')}><Icon n="oeil" s={21} /></button>
-        <button aria-label={`À voir : ${t.ti}`} aria-pressed={e?.s === 'todo'} onClick={() => set('todo')}><Icon n={e?.s === 'todo' ? 'carteok' : 'carteplus'} s={21} /></button>
+        <button aria-label={`Vu : ${t.ti}`} aria-pressed={e?.s === 'seen'} onClick={() => set('seen')}><Toggle n="oeil" on={e?.s === 'seen'} s={21} /></button>
+        <button aria-label={`À voir : ${t.ti}`} aria-pressed={e?.s === 'todo'} onClick={() => set('todo')}><Toggle n="carteplus" on={e?.s === 'todo'} s={21} /></button>
       </div>}
     </div>
   );
@@ -113,6 +122,10 @@ function Logos({ t, max }) {
   const paid = a?.kind === 'paid';
   return <span class="logos" ref={el} role={list.length || paid ? 'img' : undefined} aria-label={list.map((p) => p.n).join(', ') || (paid ? 'Location' : undefined)}>{list.slice(0, max).map((p) => <Logo key={p.n} p={p} />)}{paid && <small>Location</small>}</span>;
 }
+/** Photo d'une personne, ou son initiale. */
+export const Portrait = ({ p }) => (p.p && cat.poster(p.p, 185) ? <img src={cat.poster(p.p, 185)} alt="" loading="lazy" /> : <i>{p.n[0]}</i>);
+/** Portrait et nom ; touche : sa filmographie. */
+export const Face = ({ p, children }) => <button onClick={() => open({ v: 'person', id: `p${p.i}`, p: { i: p.i, n: p.n, p: p.p } })}><Portrait p={p} /><b>{p.n}</b>{children}</button>;
 export const Mark = () => <span class="logo-app" dangerouslySetInnerHTML={{ __html: LOGO }} />;
 export const Empty = ({ title, children }) => <div class="empty"><h2>{title}</h2>{children}</div>;
 

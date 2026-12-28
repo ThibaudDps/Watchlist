@@ -1,6 +1,6 @@
 // Catalogue réel : TMDB (fiches, plateformes via JustWatch), Wikidata + Wikipédia FR (doublage).
 import { cached } from './cache.js';
-import { parseVoices } from './voices.js';
+import { norm, parseVoices } from './voices.js';
 
 const H = 3600e3, D = 24 * H;
 let keys = {};
@@ -35,7 +35,30 @@ export function toRef(r, type = r.media_type) {
 }
 const refs = (list, type) => list.filter((r) => ['movie', 'tv'].includes(type ?? r.media_type)).map((r) => toRef(r, type ?? r.media_type));
 
-export const search = async (q) => refs((await tmdb('/search/multi', { query: q, include_adult: false })).results);
+/** Titres et personnes. Les homonymes inconnus (ni photo ni nom exact) sont écartés. */
+export async function search(q) {
+  const [multi, folk] = await Promise.all(['multi', 'person'].map((w) => tmdb(`/search/${w}`, { query: q, include_adult: false })));
+  return {
+    titles: refs(multi.results.filter((r) => r.media_type !== 'person')),
+    people: folk.results.filter((r) => r.known_for?.length && (r.profile_path || norm(r.name) === norm(q))).slice(0, 8).map((r) => ({ i: r.id, n: r.name, p: r.profile_path ?? null, job: r.known_for_department })),
+  };
+}
+/** Filmographie : à l'écran et derrière la caméra, les plus connus d'abord. Sans les plateaux télé où la personne joue son propre rôle. */
+export function credits(r) {
+  const list = (all, keep) => {
+    const best = new Map(all.filter((c) => !c.adult && keep(c)).map((c) => [c.media_type + c.id, c]));
+    return refs([...best.values()].sort((a, b) => (b.vote_count ?? 0) - (a.vote_count ?? 0)));
+  };
+  const show = (c) => c.media_type === 'tv' && c.genre_ids?.some((g) => [10763, 10764, 10767].includes(g));
+  const crew = r.combined_credits.crew, job = (...js) => list(crew, (c) => js.includes(c.job));
+  const made = job('Director', 'Creator');
+  return {
+    n: r.name, p: r.profile_path ?? null, job: r.known_for_department,
+    acted: list(r.combined_credits.cast, (c) => !show(c) && !/^(self|himself|herself|lui-même|elle-même)\b/i.test(c.character ?? '')),
+    made: made.length ? made : job('Screenplay', 'Writer', 'Executive Producer'),
+  };
+}
+export const person = (i) => cached(`p:${i}`, 7 * D, async () => credits(await tmdb(`/person/${i}`, { append_to_response: 'combined_credits' })));
 const STREAM = 'flatrate|free|ads';
 const iso = (days = 0) => new Date(Date.now() - days * D).toISOString().slice(0, 10);
 
@@ -94,7 +117,7 @@ export function pickTrailer(vids) {
   return v ? { url: HOSTS[v.site] + encodeURIComponent(v.key), fr: v.iso_639_1 === 'fr' } : null;
 }
 
-export const details = (k) => cached(`d4:${k}`, D, async () => {
+export const details = (k) => cached(`d5:${k}`, D, async () => {
   const film = k[0] === 'm', id = k.slice(1), path = `/${film ? 'movie' : 'tv'}/${id}`;
   const credits = film ? 'credits' : 'aggregate_credits';
   const r = await tmdb(path, {
@@ -123,6 +146,7 @@ export const details = (k) => cached(`d4:${k}`, D, async () => {
     seasons: r.number_of_seasons ?? null,
     ended: ['Ended', 'Canceled'].includes(r.status),
     by: film ? r.credits.crew.filter((c) => c.job === 'Director').map((c) => c.name) : r.created_by.map((c) => c.name),
+    dirs: (film ? r.credits.crew.filter((c) => c.job === 'Director') : r.created_by).map((c) => ({ i: c.id, n: c.name, p: c.profile_path ?? null })),
     team: [
       ['Scénario', jobs('Screenplay', 'Writer', 'Story')], ["D'après l'œuvre de", jobs('Novel', 'Comic Book', 'Characters', 'Book')],
       ['Musique', jobs('Original Music Composer')], ['Image', jobs('Director of Photography')],
@@ -137,7 +161,7 @@ export const details = (k) => cached(`d4:${k}`, D, async () => {
     saga: r.belongs_to_collection ? { id: r.belongs_to_collection.id, n: r.belongs_to_collection.name } : null,
     parts: (r.seasons ?? []).filter((x) => x.season_number > 0).map((x) => ({ n: x.season_number, eps: x.episode_count, d: x.air_date, ov: x.overview })),
     eps: r.number_of_episodes ?? null,
-    cast: r[credits].cast.slice(0, 40).map((c) => ({ n: c.name, c: c.character ?? c.roles?.[0]?.character ?? '', p: c.profile_path })),
+    cast: r[credits].cast.slice(0, 40).map((c) => ({ i: c.id, n: c.name, c: c.character ?? c.roles?.[0]?.character ?? '', p: c.profile_path })),
     vote: r.vote_count > 10 ? Math.round(r.vote_average * 10) / 10 : null,
     prov: { link: fr.link ?? null, incl: prov('flatrate', 'free', 'ads'), paid: prov('rent', 'buy') },
     trailer,

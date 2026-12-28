@@ -3,7 +3,7 @@ import { cat, me, myLib, libs, others, members, setEntry, sendReco, open, back, 
 import { availability, brandStyle, openUrl } from '../lib/providers.js';
 import { exploreGenre } from './tabs.jsx';
 import { norm, sameRole } from '../lib/voices.js';
-import { Icon, Cover, Tile, Logo, Public, RateInput, Stars, Avatar, useLoad, today } from '../ui.jsx';
+import { Icon, Toggle, Face, Cover, Tile, Logo, Public, RateInput, Stars, Avatar, useLoad, today } from '../ui.jsx';
 
 function Platforms({ d }) {
   const a = availability(d.prov, me.value?.plat, d.out);
@@ -25,6 +25,8 @@ function Platforms({ d }) {
   );
 }
 
+const Person = ({ p }) => <button class="name-link" onClick={() => open({ v: 'person', id: `p${p.i}`, p })}>{p.n}</button>;
+
 function Cast({ d }) {
   const [fr, err] = useLoad(() => cat.french(d.k, d.wd), [d.k]);
   const voices = fr?.voices ?? [];
@@ -37,7 +39,7 @@ function Cast({ d }) {
         <ul class="cast">
           {d.cast.slice(0, 24).map((c) => {
             const v = voiceOf(c);
-            return <li key={c.n + c.c}>{c.p ? <img src={cat.poster(c.p, 185)} alt="" loading="lazy" /> : <i>{c.n[0]}</i>}<b>{c.n}</b><span>{c.c}</span>{v && <em>VF {v.voice}</em>}</li>;
+            return <li key={c.n + c.c}><Face p={c}><span>{c.c}</span>{v && <em>VF {v.voice}</em>}</Face></li>;
           })}
           {orphan.map((v) => <li key={v.voice + v.role}><i>{v.voice[0]}</i><b>{v.actor || v.role}</b><em>VF {v.voice}</em></li>)}
         </ul>
@@ -66,7 +68,7 @@ function Facts({ d }) {
     ...(film ? [['Sortie en France', o.cinema && date(o.cinema)], ['Première sortie', o.first && o.first !== o.cinema && date(o.first)], ['Sortie numérique', o.digital && date(o.digital)], ['Sortie DVD et Blu-ray', o.physical && date(o.physical)]]
       : [['Première diffusion', o.first && date(o.first)], ['Dernier épisode', o.last && date(o.last)], ['Prochain épisode', o.next?.d && `${date(o.next.d)}, saison ${o.next.s}, épisode ${o.next.e}`]]),
     ['Statut', STATUS[d.status]],
-    [film ? 'Réalisation' : 'Création', d.by.join(', ')], ['Genres', d.genres.join(', ')], ['Titre original', d.orig !== d.ti && d.orig],
+    [film ? 'Réalisation' : 'Création', d.dirs.length > 0 && d.dirs.map((p, i) => <span key={p.i}>{i > 0 && ', '}<Person p={p} /></span>)], ['Genres', d.genres.join(', ')], ['Titre original', d.orig !== d.ti && d.orig],
     ...(d.team ?? []).map(([n, l]) => [n, l.join(', ')]),
     ['Pays', d.countries?.map((c) => label('region', c)).join(', ')], ['Langue originale', d.lang && label('language', d.lang)],
     ['Classification', d.age && (/^\d+$/.test(d.age) ? `${d.age} ans et plus` : d.age === 'U' ? 'Tous publics' : d.age)],
@@ -92,9 +94,9 @@ function Actions({ t }) {
   const on = (s) => e?.s === s;
   return (
     <div class="acts">
-      <button aria-pressed={on('seen')} onClick={() => set('seen')}><Icon n="oeil" />Vu</button>
-      {!film && <button aria-pressed={on('doing')} onClick={() => set('doing')}><Icon n="play" />En cours</button>}
-      <button aria-pressed={on('todo')} onClick={() => set('todo')}><Icon n={on('todo') ? 'carteok' : 'carteplus'} />À voir</button>
+      <button aria-pressed={on('seen')} onClick={() => set('seen')}><Toggle n="oeil" on={on('seen')} />Vu</button>
+      {!film && <button aria-pressed={on('doing')} onClick={() => set('doing')}><Toggle n="play" on={on('doing')} />En cours</button>}
+      <button aria-pressed={on('todo')} onClick={() => set('todo')}><Toggle n="carteplus" on={on('todo')} />À voir</button>
       <button onClick={() => open({ v: 'reco', t })}><Icon n="recos" />Recommander</button>
     </div>
   );
@@ -152,7 +154,7 @@ export function TitleView({ t }) {
         <div class="first">
           <Art d={d} t={t} err={err} />
           <h1>{x.ti}</h1>
-          <p class="soft">{[x.y, d?.by[0]].filter(Boolean).join(' · ')}</p>
+          <p class="soft">{x.y}{d?.dirs.slice(0, 2).map((p, i) => <span key={p.i}>{i ? ', ' : x.y ? ' · ' : ''}<Person p={p} /></span>)}</p>
           {len && <p class="len">{len}</p>}
           {d?.vote && <Public v={d.vote} />}
           {d?.genres.length > 0 && <ul class="tags">{d.genres.slice(0, 3).map((g, i) => <li key={g}><button aria-label={`Explorer : ${g}`} onClick={() => exploreGenre(x, g, d.g[i])}>{g}</button></li>)}</ul>}

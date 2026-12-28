@@ -3,7 +3,7 @@ import { signal } from '@preact/signals';
 import { cat, open, back, inbox, recos, meId, me, who, myLib, libs, openReco, others, jump, trail } from '../lib/store.js';
 import { availability } from '../lib/providers.js';
 import { GENRES, genresFor } from '../lib/night.js';
-import { Icon, Tile, Slide, Avatar, Stars, Empty, Where, Tabs, useLoad, ago } from '../ui.jsx';
+import { Face, Portrait, Icon, Tile, Slide, Avatar, Stars, Empty, Where, Tabs, useLoad, ago } from '../ui.jsx';
 
 const show = (t) => open({ v: 'title', t });
 
@@ -15,8 +15,28 @@ export function SearchView() {
   const [list, err, retry] = useLoad(() => (term.length > 1 ? cat.search(term) : Promise.resolve(null)), [term]);
   return (
     <div class="screen">
-      <header class="bar"><button class="round" onClick={back} aria-label="Retour"><Icon n="dos" /></button><label class="search"><Icon n="chercher" s={20} /><input ref={box} id="recherche" type="search" enterkeyhint="search" placeholder="Film ou série" aria-label="Chercher" value={q} onInput={(e) => setQ(e.target.value)} /></label></header>
-      {err ? <Oops err={err} retry={retry} /> : list?.length === 0 ? <Empty title="Aucun résultat" /> : list && <div class="grid">{list.map((t) => <Tile key={t.k} t={t} onClick={() => show(t)} />)}</div>}
+      <header class="bar"><button class="round" onClick={back} aria-label="Retour"><Icon n="dos" /></button><label class="search"><Icon n="chercher" s={20} /><input ref={box} id="recherche" type="search" enterkeyhint="search" placeholder="Titre, acteur, réalisateur" aria-label="Chercher" value={q} onInput={(e) => setQ(e.target.value)} /></label></header>
+      {err ? <Oops err={err} retry={retry} /> : list && !list.titles.length && !list.people.length ? <Empty title="Aucun résultat" /> : list && <>
+        {list.people.length > 0 && <ul class="cast people-row">{list.people.map((p) => <li key={p.i}><Face p={p}><span>{jobName(p.job)}</span></Face></li>)}</ul>}
+        {list.titles.length > 0 && <div class="grid">{list.titles.map((t) => <Tile key={t.k} t={t} onClick={() => show(t)} />)}</div>}</>}
+    </div>
+  );
+}
+const jobName = (j) => ({ Acting: 'À l’écran', Directing: 'Réalisation', Writing: 'Scénario' }[j] ?? '');
+
+/* ---------- Une personne et sa filmographie ---------- */
+export function PersonView({ p }) {
+  const [d, err, retry] = useLoad(() => cat.person(p.i), [p.i]), [side, setSide] = useState(null), [max, setMax] = useState(30);
+  const both = d?.acted.length > 0 && d.made.length > 0;
+  const on = side ?? (d && (d.job === 'Acting' ? d.acted.length : !d.made.length) ? 'acted' : 'made'), list = d?.[on];
+  return (
+    <div class="screen">
+      <header class="bar"><button class="round" onClick={back} aria-label="Retour"><Icon n="dos" /></button></header>
+      <div class="who"><Portrait p={{ ...p, p: p.p ?? d?.p }} /><h1>{p.n}</h1></div>
+      {err ? <Oops err={err} retry={retry} /> : !d ? <div class="grid">{Array(6).fill(0).map((_, i) => <span class="tile wait" key={i} />)}</div> : <>
+        {both && <Tabs items={[['acted', 'À l’écran', d.acted.length], ['made', 'Derrière la caméra', d.made.length]]} value={on} onChange={(k) => { setSide(k); setMax(30); }} />}
+        {list.length ? <section><div class="grid">{list.slice(0, max).map((t) => <Tile key={t.k} t={t} onClick={() => show(t)} />)}</div>
+          {list.length > max && <button class="more" onClick={() => setMax(max + 30)}>Voir plus</button>}</section> : <Empty title="Rien ici" />}</>}
     </div>
   );
 }
