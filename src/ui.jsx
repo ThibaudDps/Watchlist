@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { cat, open, me, myLib, say, setEntry, who } from './lib/store.js';
 import { LOGO } from './logo.js';
+import { LEVELS, level } from './lib/taste.js';
 import { AVATARS } from './avatars.jsx';
 import { availability, availabilityLabel, brandStyle } from './lib/providers.js';
 
@@ -17,6 +18,8 @@ const PATHS = {
   des: 'M5 5h14v14H5zM9 9h.01M15 15h.01M12 12h.01M15 9h.01M9 15h.01',
 };
 PATHS.coeur = PATHS.match;
+PATHS.pouce = 'M7.5 11v9H5a1.2 1.2 0 0 1-1.2-1.2v-6.6A1.2 1.2 0 0 1 5 11zM7.5 11l3.8-7.2a2.4 2.4 0 0 1 2.4 2.4V9.4h4.4a2 2 0 0 1 2 2.3l-1 6.6A2 2 0 0 1 17 20H7.5';
+PATHS.bof = PATHS.pouce;
 /** Icônes pleines de la barre du bas. */
 const SOLID = {
   explorer: 'M12 3.6 3.6 10.3V19A1.4 1.4 0 0 0 5 20.4h4.3v-5.6h5.4v5.6H19a1.4 1.4 0 0 0 1.4-1.4v-8.7z',
@@ -26,29 +29,31 @@ const SOLID = {
 };
 export const Solid = ({ n }) => <svg class="icon" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-linejoin="round" aria-hidden="true"><path d={SOLID[n]} /></svg>;
 export const Icon = ({ n, s = 24 }) => (
-  <svg class="icon" width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={PATHS[n]} /></svg>
+  <svg class={n === 'bof' ? 'icon flip' : 'icon'} width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={PATHS[n]} /></svg>
 );
 /** Vu, en cours, à voir : en contour au repos, pleines une fois cochées. */
 const ON = {
   oeil: ['M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z', 'M12 9.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8z', true],
   carteplus: ['M7 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', 'M8.7 12.2l2.4 2.4 4.3-5'],
-  play: [PATHS.play, ''],
+  play: [PATHS.play, ''], coeur: [PATHS.coeur, ''], pouce: [PATHS.pouce, 'M7.5 11.6v7.8'], bof: [PATHS.pouce, 'M7.5 11.6v7.8'],
 };
 export const Toggle = ({ n, on, s = 24 }) => (!on ? <Icon n={n} s={s} /> : (
-  <svg class="icon" width={s} height={s} viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <svg class={n === 'bof' ? 'icon flip' : 'icon'} width={s} height={s} viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d={ON[n][0]} fill="currentColor" stroke="currentColor" /><path d={ON[n][1]} fill={ON[n][2] ? 'var(--hot-ink)' : 'none'} stroke="var(--hot-ink)" stroke-width={ON[n][2] ? 0 : 2} /></svg>
 ));
 export const Star = ({ on }) => (
   <svg width="1em" height="1em" viewBox="0 0 24 24" class={on ? 'star on' : 'star'} aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z" /></svg>
 );
-export const Stars = ({ r }) => <span class="stars" role="img" aria-label={`${r} sur 5`}>{[1, 2, 3, 4, 5].map((i) => <Star key={i} on={i <= r} />)}</span>;
 /** Note du public sur 10, rendue sur 5 étoiles au dixième près. */
 export const Public = ({ v }) => <p class="public" role="img" aria-label={`Note du public : ${v} sur 10`}><span>{[1, 2, 3, 4, 5].map((i) => <Star key={i} />)}<i style={`width:${v * 10}%`}>{[1, 2, 3, 4, 5].map((i) => <Star key={i} on />)}</i></span>{String(v).replace('.', ',')}</p>;
+/** Mon avis : un appui le donne, un second le retire. */
 export const RateInput = ({ r, onRate }) => (
-  <div class="rate" role="group" aria-label="Ta note">
-    {[1, 2, 3, 4, 5].map((i) => <button key={i} type="button" aria-label={`${i} sur 5`} aria-pressed={i === r} onClick={() => onRate(i === r ? 0 : i)}><Star on={i <= r} /></button>)}
+  <div class="rate" role="group" aria-label="Ton avis">
+    {LEVELS.map((v) => <button key={v.lv} type="button" aria-pressed={level(r) === v.lv} onClick={() => onRate(level(r) === v.lv ? 0 : v.r)}><Toggle n={v.icon} on={level(r) === v.lv} s={22} />{v.me}</button>)}
   </div>
 );
+/** L'avis de quelqu'un d'autre : « a adoré ». */
+export const Verdict = ({ r }) => { const v = LEVELS[level(r) - 1]; return <span class="verdict"><Toggle n={v.icon} on s={15} />{v.other}</span>; };
 
 export const Avatar = ({ m, s = 36 }) => <span class={`avatar c${m.color % 6}`} style={`width:${s}px;height:${s}px;font-size:${s * 0.45}px`} aria-hidden="true">{AVATARS[m.av] ? <svg viewBox="0 0 48 48" width="100%" height="100%">{AVATARS[m.av][1]}</svg> : (m.name[0] ?? '?').toUpperCase()}</span>;
 

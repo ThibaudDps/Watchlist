@@ -4,6 +4,7 @@ import { parseLine, norm, sameRole } from '../src/lib/voices.js';
 import { availability, availabilityLabel, mergeProviders, BRANDS, brandStyle } from '../src/lib/providers.js';
 import { CHANGELOG, since } from '../src/changelog.js';
 import { duoId, duoOf, matches, feed } from '../src/lib/night.js';
+import { level, liked, taste, because } from '../src/lib/taste.js';
 import { toRef, pickTrailer, credits } from '../src/lib/catalog.js';
 
 test('voix françaises : formats Wikipédia', () => {
@@ -79,4 +80,14 @@ test('filmographie : connus d’abord, sans doublon ni plateau télé', () => {
   const r = credits({ name: 'N', known_for_department: 'Acting', combined_credits: { cast: [c(1), c(5), c(5), tv(9, 10767), tv(8, 18), c(7, { character: 'Self (archive)' })], crew: [c(3, { job: 'Director' }), c(4, { job: 'Producer' }), c(2, { job: 'Writer' })] } });
   assert.deepEqual(ks(r.acted), ['t8', 'm5', 'm1']); assert.deepEqual(ks(r.made), ['m3']);
   assert.deepEqual(ks(credits({ name: 'N', combined_credits: { cast: [], crew: [c(2, { job: 'Writer' })] } }).made), ['m2']);
+});
+test('avis : les étoiles d’avant se lisent en trois niveaux', () => assert.deepEqual([0, undefined, 1, 2, 3, 4, 5].map(level), [0, 0, 1, 1, 2, 2, 3]));
+test('recos par goût : convergence, adoré compte double, rien de déjà connu, raison donnée', () => {
+  const e = (k, r, at = 1) => ({ s: 'seen', r, at, t: t(k) });
+  const lib = { m1: e('m1', 4), m2: e('m2', 5), m3: e('m3', 1), m4: e('m4', 3, 9), m5: { ...e('m5', 0), s: 'todo' } };
+  const seeds = liked(lib); assert.deepEqual(ks(seeds.map((x) => x.t)), ['m2', 'm4', 'm1']);
+  const out = taste(seeds, [[t('m10'), t('m1')], [t('m11'), t('m12')], [t('m12'), t('m5')]], (k) => lib[k]);
+  assert.deepEqual(ks(out.map((x) => x.t)), ['m10', 'm12', 'm11']);
+  assert.equal(because(out[0].why), 'Parce que tu as adoré m2'); assert.equal(because(out[1].why), 'Parce que tu as aimé m1 et m4');
+  assert.deepEqual(taste(seeds, [undefined, undefined, undefined], () => false), []);
 });

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
-import { cat, open, back, inbox, sent, dropReco, meId, me, who, myLib, libs, openReco, others, jump, trail } from '../lib/store.js';
+import { cat, open, back, inbox, sent, dropReco, meId, me, who, myLib, setEntry, libs, openReco, others, jump, goTab, trail } from '../lib/store.js';
 import { availability } from '../lib/providers.js';
+import { ENOUGH, because, level, liked, taste } from '../lib/taste.js';
 import { GENRES, genresFor } from '../lib/night.js';
-import { Face, Portrait, Icon, Tile, Slide, Avatar, Stars, Empty, Where, Tabs, useLoad, ago } from '../ui.jsx';
+import { Face, Portrait, Icon, Tile, Slide, Avatar, Cover, RateInput, Verdict, Empty, Where, Tabs, useLoad, ago, kind } from '../ui.jsx';
 
 const show = (t) => open({ v: 'title', t });
 
@@ -157,7 +158,7 @@ const side = signal('in');
 function Status({ r, m }) {
   const e = libs.value[m]?.[r.t.k], n = who(m).name;
   if (!e) return <li>{n} {r.open?.[m] ? "l'a ouverte" : "ne l'a pas encore ouverte"}</li>;
-  return <li><b>{n}</b> {e.s === 'todo' ? 'veut le voir' : e.s === 'doing' ? 'est dedans' : e.r ? <Stars r={e.r} /> : "l'a vu"}</li>;
+  return <li><b>{n}</b> {e.s === 'todo' ? 'veut le voir' : e.s === 'doing' ? 'est dedans' : e.r ? <Verdict r={e.r} /> : "l'a vu"}</li>;
 }
 function Reco({ r }) {
   const mine = r.from === meId.value, e = myLib.value[r.t.k];
@@ -178,13 +179,37 @@ function Reco({ r }) {
     </li>
   );
 }
+/** Titres vus sans avis : un appui suffit. */
+const ToRate = ({ list }) => <ul class="to-rate">{list.map((e) => <li key={e.t.k}><button class="mini" aria-label={e.t.ti} onClick={() => show(e.t)}><Cover t={e.t} w={185} /></button><div><b>{e.t.ti}</b><RateInput r={0} onRate={(r) => setEntry(e.t, { r })} /></div></li>)}</ul>;
+function TasteRecos() {
+  const lib = myLib.value, seeds = liked(lib), [max, setMax] = useState(12);
+  const blank = Object.values(lib).filter((e) => e.s === 'seen' && !e.r).sort((a, b) => b.at - a.at).slice(0, 10);
+  const missing = ENOUGH - seeds.length;
+  // Calculé à l'ouverture et à chaque nouvel avis : cocher « À voir » ne fait pas disparaître la carte sous le doigt.
+  const [list, err, retry] = useLoad(async () => {
+    if (missing > 0) return null;
+    const got = await Promise.allSettled(seeds.map((e) => cat.similar(e.t.k)));
+    if (got.every((g) => g.status === 'rejected')) throw got[0].reason;
+    return taste(seeds, got.map((g) => g.value), (k) => lib[k]);
+  }, [seeds.map((e) => e.t.k + level(e.r)).join()]);
+  if (missing > 0) return <>
+    <Empty title={`Encore ${missing} titre${missing > 1 ? 's' : ''} aimé${missing > 1 ? 's' : ''}`}>{blank.length ? 'Dis ce que tu as pensé de ceux-ci.' : <><span>Marque des titres vus, puis donne ton avis.</span><button class="ghost" onClick={() => goTab('explorer')}>Explorer</button></>}</Empty>
+    {blank.length > 0 && <ToRate list={blank} />}</>;
+  if (err) return <Oops err={err} retry={retry} />;
+  if (!list) return <div class="grid">{Array(6).fill(0).map((_, i) => <span class="tile wait" key={i} />)}</div>;
+  return <>
+    {list.length ? <ul class="recos">{list.slice(0, max).map(({ t, why }) => <li class="reco" key={t.k}><Tile t={t} onClick={() => show(t)} />
+      <div><h3><button onClick={() => show(t)}>{t.ti}</button></h3><p class="soft">{[kind(t), t.y].filter(Boolean).join(', ')}</p><p class="why">{because(why)}</p></div></li>)}</ul> : <Empty title="Rien de nouveau" />}
+    {list.length > max && <button class="more" onClick={() => setMax(max + 12)}>Voir plus</button>}
+    {blank.length > 0 && <details class="fold"><summary>Donner d'autres avis<Icon n="bas" /></summary><ToRate list={blank} /></details>}</>;
+}
 export function Recos() {
   const list = side.value === 'in' ? inbox.value : sent.value;
   return (
     <main>
       <h1>Recos</h1>
-      <Tabs items={[['in', 'Pour toi'], ['out', 'Envoyées']]} value={side.value} onChange={(k) => { side.value = k; }} />
-      {list.length ? <ul class="recos">{list.map((r) => <Reco key={r.id} r={r} />)}</ul>
+      <Tabs items={[['in', 'Pour toi'], ['app', 'Reco app'], ['out', 'Envoyées']]} value={side.value} onChange={(k) => { side.value = k; }} />
+      {side.value === 'app' ? <TasteRecos /> : list.length ? <ul class="recos">{list.map((r) => <Reco key={r.id} r={r} />)}</ul>
         : <Empty title={side.value === 'in' ? 'Aucune reco' : 'Rien envoyé'}></Empty>}
     </main>
   );
@@ -192,7 +217,7 @@ export function Recos() {
 
 /* ---------- Bibliothèque ---------- */
 const KINDS = [['', 'Tout'], ['m', 'Films'], ['t', 'Séries']];
-const ORDERS = [['date', 'Récents'], ['note', 'Mieux notés'], ['titre', 'Titre']];
+const ORDERS = [['date', 'Récents'], ['note', 'Préférés'], ['titre', 'Titre']];
 const f = signal({ s: 'seen', m: null, k: '', g: 'Tous', y: 0, p: 'all', sort: 'date' });
 const setF = (p) => { f.value = { ...f.value, ...p }; };
 const owner = () => (f.value.m && who(f.value.m).name !== '?' ? f.value.m : meId.value);
@@ -212,7 +237,7 @@ export function Library() {
     return ok;
   }, [names?.join(), base.map((e) => e.t.k).join()]);
   const list = base.filter((e) => !names || on?.has(e.t.k))
-    .sort((a, b) => (v.sort === 'note' ? (b.r ?? 0) - (a.r ?? 0) : v.sort === 'titre' ? a.t.ti.localeCompare(b.t.ti, 'fr') : (b.d ?? '').localeCompare(a.d ?? '') || b.at - a.at));
+    .sort((a, b) => (v.sort === 'note' ? level(b.r) - level(a.r) || b.at - a.at : v.sort === 'titre' ? a.t.ti.localeCompare(b.t.ti, 'fr') : (b.d ?? '').localeCompare(a.d ?? '') || b.at - a.at));
   const n = (s) => all.filter((e) => e.s === s).length;
   const chips = [['s', v.sort !== 'date' && ORDERS.find(([k]) => k === v.sort)[1]], ['g', v.g !== 'Tous' && v.g], ['p', names && platName(v.p)], ['y', v.y > 0 && y.n],
     ...(others.value.length ? [['m', id !== meId.value && who(id).name]] : []), ['k', v.k && KINDS.find(([k]) => k === v.k)[1]]];

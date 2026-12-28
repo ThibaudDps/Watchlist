@@ -172,6 +172,9 @@ export const details = (k) => cached(`d5:${k}`, D, async () => {
   };
 });
 
+/** Titres que TMDB rapproche de celui-ci, assez vus pour avoir une note fiable. */
+export const similar = (k) => cached(`r:${k}`, 7 * D, async () => refs((await tmdb(`/${k[0] === 'm' ? 'movie' : 'tv'}/${k.slice(1)}/recommendations`)).results, k[0] === 'm' ? 'movie' : 'tv').filter((t) => t.v));
+
 /** Les autres films de la même saga, dans l'ordre de sortie. */
 export const saga = (id) => cached(`s:${id}`, 7 * D, async () => refs((await tmdb(`/collection/${id}`)).parts, 'movie').sort((a, b) => (a.y ?? 9999) - (b.y ?? 9999)));
 

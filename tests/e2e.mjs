@@ -23,6 +23,7 @@ function mock(u) {
   if (p === '/watch/providers/movie') return { results: [{ provider_id: 8, provider_name: 'Netflix', logo_path: null, display_priorities: { FR: 1 } }] };
   if (p === '/search/person') return { results: [{ id: 50, name: 'Jean Test', profile_path: null, known_for_department: 'Acting', known_for: [{}] }, { id: 60, name: 'Jean Testard', profile_path: null, known_for: [{}] }] };
   if (/^\/person\//.test(p)) return { name: 'Jean Test', profile_path: null, known_for_department: 'Acting', combined_credits: { cast: films.slice(0, 3).map((f) => ({ ...f, character: 'Marc' })), crew: [{ ...films[4], job: 'Director' }] } };
+  if (/\/recommendations$/.test(p)) return { results: films.map((f) => ({ ...f, vote_count: 500, vote_average: 7 })) };
   if (/\/images$/.test(p)) return { posters: [{ file_path: '/nue.jpg' }] };
   if (/watch\/providers$/.test(p)) return { results: prov(+p.split('/')[2] - 100) };
   if (/^\/movie\/\d+$/.test(p)) {
@@ -101,6 +102,14 @@ dir.v = '/tmp/wl-2'; await B.evaluate(() => document.dispatchEvent(new Event('vi
 await B.see('Nouvelle version', 15000); await B.see('Nouveauté de test'); await B.screenshot({ path: '/tmp/s/maj.png' });
 await B.tapText('Mettre à jour'); await wait(2500); await B.see('Watchlist'); assert.ok(!(await B.$('dialog[open]')), 'fenêtre remontrée après coup'); assert.equal(await B.evaluate(() => localStorage.version), '9.9.9'); assert.ok(!(await B.evaluate(() => document.body.innerText)).includes('Qui es-tu'));
 step('mise à jour : message, bascule, nouveautés, identité conservée');
+
+// Avis en trois niveaux, puis recos par goût à partir de trois titres aimés.
+await A.tapText('Recos', 'nav button'); await A.tapText('Reco app', '.kinds button'); await A.see('Encore 3 titres aimés');
+await A.tapText("J'ai adoré", '.to-rate button'); await A.see('Encore 2 titres aimés'); await A.see('Marque des titres vus');
+await A.tapText('Explorer', 'nav button'); await A.waitForSelector('.grid .tile .open'); for (const f of ['Film 8', 'Film 9']) { await A.tapText(`Vu : ${f}`, '.grid button'); await wait(150); }
+await A.tapText('Recos', 'nav button'); await A.screenshot({ path: '/tmp/s/avis.png' }); await A.tapText("J'ai aimé", '.to-rate button'); await A.tapText("J'ai aimé", '.to-rate button'); await A.see('Parce que tu as');
+const ideas = await A.$$eval('.reco h3', (l) => l.map((h) => h.textContent)); assert.ok(ideas.length && !ideas.some((x) => ['Film 5', 'Film 8', 'Film 9'].includes(x)), 'reco déjà vue');
+step('avis en trois niveaux, recos par goût');
 
 // Une session d'avant 0.7 : ses « oui » rejoignent le duo.
 {

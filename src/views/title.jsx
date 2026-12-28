@@ -3,7 +3,7 @@ import { cat, me, myLib, libs, others, members, setEntry, sendReco, open, back, 
 import { availability, brandStyle, openUrl } from '../lib/providers.js';
 import { exploreGenre } from './tabs.jsx';
 import { norm, sameRole } from '../lib/voices.js';
-import { Icon, Toggle, Face, Cover, Tile, Logo, Public, RateInput, Stars, Avatar, useLoad, today } from '../ui.jsx';
+import { Icon, Toggle, Face, Cover, Tile, Logo, Public, RateInput, Verdict, Avatar, useLoad, today } from '../ui.jsx';
 
 function Platforms({ d }) {
   const a = availability(d.prov, me.value?.plat, d.out);
@@ -136,7 +136,7 @@ function Circle({ t }) {
   const rows = others.value.map((m) => [m, libs.value[m.id]?.[t.k]]).filter(([, e]) => e);
   return rows.length > 0 && (
     <section><h2>Le groupe</h2><ul class="people">{rows.map(([m, e]) => (
-      <li key={m.id}><Avatar m={m} /><div><b>{m.name}</b>{e.s === 'todo' ? <span>veut le voir</span> : e.r ? <Stars r={e.r} /> : <span>{e.s === 'seen' ? "l'a vu" : 'regarde en ce moment'}</span>}{e.n && <p>{e.n}</p>}</div></li>
+      <li key={m.id}><Avatar m={m} /><div><b>{m.name}</b>{e.s === 'todo' ? <span>veut le voir</span> : e.r ? <Verdict r={e.r} /> : <span>{e.s === 'seen' ? "l'a vu" : 'regarde en ce moment'}</span>}{e.n && <p>{e.n}</p>}</div></li>
     ))}</ul></section>
   );
 }
@@ -145,6 +145,7 @@ export function TitleView({ t }) {
   const [d, err, retry] = useLoad(() => cat.details(t.k), [t.k]);
   const x = d ?? t;
   const len = d?.min ? (d.min > 59 ? `${Math.floor(d.min / 60)} h ${String(d.min % 60).padStart(2, '0')}` : `${d.min} min`) : d?.seasons ? `${d.seasons} saison${d.seasons > 1 ? 's' : ''}` : null;
+  const same = (d?.recs ?? []).filter((r) => (myLib.value[r.k]?.s ?? 'todo') === 'todo'); // rien de déjà vu
   const box = useRef(), more = useRef();
   const e = myLib.value[t.k];
   return (
@@ -173,7 +174,7 @@ export function TitleView({ t }) {
         <Facts d={d} />
         <Seasons d={d} />
         {d.saga && <Saga d={d} />}
-        {d.recs.length > 0 && <section><h2>Similaires</h2><div class="rail">{d.recs.map((r) => <Tile key={r.k} t={r} mark={false} onClick={() => open({ v: 'title', t: r })} />)}</div></section>}
+        {same.length > 0 && <section><h2>Dans le même goût</h2><div class="rail">{same.map((r) => <Tile key={r.k} t={r} mark={false} onClick={() => open({ v: 'title', t: r })} />)}</div></section>}
       </>}
         </div>
       </article>
