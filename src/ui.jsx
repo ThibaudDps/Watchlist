@@ -18,6 +18,14 @@ const PATHS = {
   des: 'M5 5h14v14H5zM9 9h.01M15 15h.01M12 12h.01M15 9h.01M9 15h.01',
 };
 PATHS.coeur = PATHS.match;
+/** Icônes pleines de la barre du bas. */
+const SOLID = {
+  explorer: 'M12 3.6 3.6 10.3V19A1.4 1.4 0 0 0 5 20.4h4.3v-5.6h5.4v5.6H19a1.4 1.4 0 0 0 1.4-1.4v-8.7z',
+  match: 'M12 20.4S3.6 15.6 3.6 9.4A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.4 2.7C20.4 15.6 12 20.4 12 20.4z',
+  recos: 'M19.6 3.6 3.4 9.8l6.2 3.1zM20.6 4.6 11.2 14.4l3.1 6.2z',
+  biblio: 'M7 3.6h10a1.6 1.6 0 0 1 1.6 1.6v15.2L12 15.9l-6.6 4.5V5.2A1.6 1.6 0 0 1 7 3.6z',
+};
+export const Solid = ({ n }) => <svg class="icon" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-linejoin="round" aria-hidden="true"><path d={SOLID[n]} /></svg>;
 export const Icon = ({ n, s = 24 }) => (
   <svg class="icon" width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={PATHS[n]} /></svg>
 );

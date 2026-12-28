@@ -53,6 +53,7 @@ export function MeView() {
   const mine = me.value.plat ?? [], has = (p) => mine.some((x) => x.n === p.n);
   const ios = /iPhone|iPad/.test(navigator.userAgent), app = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const m = me.value;
+  const [abos, setAbos] = useState(!mine.length); // déjà choisis : la liste reste repliée
   return (
     <div class="screen sheet"><header class="bar"><button class="round" onClick={back} aria-label="Fermer"><Icon n="croix" /></button></header>
       <section class="you">
@@ -63,9 +64,9 @@ export function MeView() {
         </div>}
         <label class="field">Prénom<input id="mon-prenom" value={name} maxLength={20} onInput={(e) => setName(e.target.value)} onBlur={() => name.trim() && name !== m.name && saveMe({ name: name.trim() })} /></label>
       </section>
-      <section><h2>Mes abos</h2>
-        <p class="chips">{(plats ?? mine).map((p) => <button key={p.n} class="chip" aria-pressed={has(p)} onClick={() => saveMe({ plat: has(p) ? mine.filter((x) => x.n !== p.n) : [...mine, p] })}><Logo p={p} />{p.n}</button>)}</p>
-        {err && <p class="soft">Liste complète au retour du réseau</p>}</section>
+      <section class="abos"><h2><button aria-expanded={abos} onClick={() => setAbos(!abos)}>Mes abos{!abos && <span class="have" role="img" aria-label={mine.map((p) => p.n).join(', ') || 'Aucun'}>{mine.slice(0, 5).map((p) => <Logo key={p.n} p={p} />)}{mine.length > 5 && <small>+{mine.length - 5}</small>}</span>}<Icon n="bas" /></button></h2>
+        {abos && <p class="chips">{(plats ?? mine).map((p) => <button key={p.n} class="chip" aria-pressed={has(p)} onClick={() => saveMe({ plat: has(p) ? mine.filter((x) => x.n !== p.n) : [...mine, p] })}><Logo p={p} />{p.n}</button>)}</p>}
+        {abos && err && <p class="soft">Liste complète au retour du réseau</p>}</section>
       <section><h2>Mon groupe</h2>
         <p class="soft">{group.value.name}</p>
         <ul class="people">{members.value.map((x) => <li key={x.id}><Avatar m={x} /><b>{x.name}</b>{x.id === m.id && <span class="soft">toi</span>}</li>)}</ul>

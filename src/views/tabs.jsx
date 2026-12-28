@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
-import { cat, open, back, inbox, recos, meId, me, who, myLib, libs, openReco, others } from '../lib/store.js';
+import { cat, open, back, inbox, recos, meId, me, who, myLib, libs, openReco, others, jump, trail } from '../lib/store.js';
 import { availability } from '../lib/providers.js';
 import { GENRES, genresFor } from '../lib/night.js';
 import { Icon, Tile, Slide, Avatar, Stars, Empty, Where, Tabs, useLoad, ago } from '../ui.jsx';
@@ -29,6 +29,15 @@ const YEARS = [{ n: 'Toutes' }, ...[0, 1, 2].map((i) => ({ n: String(Y - i), fro
 const SORTS = [{ n: 'Récents', v: 'recent' }, { n: 'Populaires', v: 'popular' }, { n: 'Mieux notés', v: 'best' }];
 const x = signal({ type: 'm', g: 'Tous', y: 0, p: 'all', s: 0 });
 const setX = (p) => { x.value = { ...x.value, ...p }; };
+// g : le nom d'un genre de la liste, ou { n, m | t } pour un genre précis touché sur une fiche.
+const genreName = (g) => (g.n ?? g);
+/** Depuis une fiche : Explorer filtré sur ce genre, films ou séries selon le titre. */
+export function exploreGenre(t, n, id) {
+  const type = t.k[0], before = x.value;
+  const known = GENRES.find((g) => g[type]?.length === 1 && g[type][0] === id);
+  x.value = { type, g: known?.n ?? { n, [type]: [id] }, y: 0, p: 'all', s: 0 };
+  jump('explorer', t.ti, () => { x.value = before; });
+}
 const mine = () => me.value.plat ?? [];
 const platName = (p) => (p === 'mine' ? (mine().length ? 'Mes abos' : null) : p === 'all' ? null : p.n);
 
@@ -37,7 +46,7 @@ const platChoices = (cur, set, plats) => [...(mine().length ? [['Mes abos', cur 
 const yearChoices = (cur, set) => YEARS.map((v, i) => [v.n, cur === i, () => set({ y: i })]);
 const CHOICES = {
   explorer: {
-    g: () => genresFor(x.value.type === 'm').map((g) => [g.n, x.value.g === g.n, () => setX({ g: g.n })]),
+    g: () => [...(x.value.g.n ? [[x.value.g.n, true, () => {}]] : []), ...genresFor(x.value.type === 'm').filter((g) => g.n !== x.value.g.n).map((g) => [g.n, x.value.g === g.n, () => setX({ g: g.n })])],
     y: () => yearChoices(x.value.y, setX), p: (plats) => platChoices(x.value.p, setX, plats),
     s: () => SORTS.map((v, i) => [v.n, x.value.s === i, () => setX({ s: i })]),
   },
@@ -86,12 +95,12 @@ function Slides({ list }) {
 }
 function Streaming() {
   const v = x.value, film = v.type === 'm';
-  const genres = GENRES.find((g) => g.n === v.g)?.[v.type];
+  const genres = (v.g.n ? v.g : GENRES.find((g) => g.n === v.g))?.[v.type];
   const platforms = v.p === 'mine' ? mine() : v.p === 'all' ? [] : [v.p];
-  const opt = { film, genres, platforms }, key = JSON.stringify([film, v.g, platforms.map((p) => p.id)]);
+  const opt = { film, genres, platforms }, key = JSON.stringify([film, genres, platforms.map((p) => p.id)]);
   const [top] = useLoad(() => cat.fresh(opt), [key]);
   const p = usePages((page) => cat.browse({ ...opt, from: YEARS[v.y].from, to: YEARS[v.y].to, sort: SORTS[v.s].v, page }), key + v.y + v.s);
-  const chips = [['g', v.g !== 'Tous' && v.g], ['y', v.y > 0 && YEARS[v.y].n], ['p', platName(v.p)], ['s', v.s > 0 && SORTS[v.s].n]];
+  const chips = [['g', v.g !== 'Tous' && genreName(v.g)], ['y', v.y > 0 && YEARS[v.y].n], ['p', platName(v.p)], ['s', v.s > 0 && SORTS[v.s].n]];
   return <>
     {!v.y && !v.s && top?.length !== 0 && <section><h2>Nouveautés</h2><Slides key={key} list={top} /></section>}
     <section><h2>{film ? 'Films' : 'Séries'}</h2>
@@ -105,10 +114,11 @@ function Cinema() {
     {next?.length > 0 && <section><h2>Bientôt</h2><div class="rail">{next.map((t) => <Tile key={t.k} t={t} mark={false} logos={false} onClick={() => show(t)} />)}</div></section>}</>;
 }
 export function Explore() {
+  const from = trail.value.at(-1);
   const v = x.value, to = (type) => setX({ type, g: genresFor(type === 'm').some((g) => g.n === v.g) ? v.g : 'Tous' });
   return (
     <main>
-      <h1>On regarde quoi ?</h1>
+      {from ? <h1><button class="from-title" onClick={back} aria-label={`Retour à ${from.label}`}><Icon n="dos" /><span>{from.label}</span></button></h1> : <h1>On regarde quoi ?</h1>}
       <Tabs items={[['m', 'Films'], ['t', 'Séries'], ['c', 'Au cinéma']]} value={v.type} onChange={to} />
       {v.type === 'c' ? <Cinema /> : <Streaming />}
     </main>

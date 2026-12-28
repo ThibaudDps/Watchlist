@@ -1,6 +1,7 @@
 import { useRef, useState } from 'preact/hooks';
 import { cat, me, myLib, libs, others, members, setEntry, sendReco, open, back, replaceTop, who } from '../lib/store.js';
 import { availability, brandStyle, openUrl } from '../lib/providers.js';
+import { exploreGenre } from './tabs.jsx';
 import { norm, sameRole } from '../lib/voices.js';
 import { Icon, Cover, Tile, Logo, Public, RateInput, Stars, Avatar, useLoad, today } from '../ui.jsx';
 
@@ -154,7 +155,7 @@ export function TitleView({ t }) {
           <p class="soft">{[x.y, d?.by[0]].filter(Boolean).join(' · ')}</p>
           {len && <p class="len">{len}</p>}
           {d?.vote && <Public v={d.vote} />}
-          {d?.genres.length > 0 && <ul class="tags">{d.genres.slice(0, 3).map((g) => <li key={g}>{g}</li>)}</ul>}
+          {d?.genres.length > 0 && <ul class="tags">{d.genres.slice(0, 3).map((g, i) => <li key={g}><button aria-label={`Explorer : ${g}`} onClick={() => exploreGenre(x, g, d.g[i])}>{g}</button></li>)}</ul>}
           <Actions t={x} />
           {e?.s === 'seen' && !e.r && <RateInput r={0} onRate={(r) => setEntry(x, { r })} />}
           <button class="down" onClick={() => more.current.scrollIntoView({ behavior: 'smooth' })} aria-label="Voir la fiche complète"><Icon n="bas" /></button>

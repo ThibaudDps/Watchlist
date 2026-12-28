@@ -2,9 +2,9 @@ import { render } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import '@fontsource-variable/urbanist/index.css';
 import './style.css';
-import { DEMO, start, gid, group, me, error, online, toast, tab, stack, open, unread, invites, leave } from './lib/store.js';
+import { DEMO, start, gid, group, me, error, online, toast, tab, stack, open, unread, invites, leave, goTab } from './lib/store.js';
 import { news, watchUpdates, applyUpdate } from './lib/update.js';
-import { Icon, Avatar, Mark } from './ui.jsx';
+import { Icon, Avatar, Mark, Solid } from './ui.jsx';
 import { Explore, SearchView, FilterView, Recos, Library } from './views/tabs.jsx';
 import { Match, NightView } from './views/night.jsx';
 import { TitleView, RecoView } from './views/title.jsx';
@@ -28,7 +28,7 @@ function App() {
           <button class="find" onClick={() => open({ v: 'search' })} aria-label="Chercher"><Icon n="chercher" /></button>
           <button onClick={() => open({ v: 'me' })} aria-label="Groupe et profil"><Avatar m={me.value} s={30} /></button></div>
         <Tab key={tab.value} />
-        <nav>{TABS.map(([id, n]) => { const c = { recos: unread.value, match: invites.value.length }[id]; return <button key={id} aria-current={tab.value === id ? 'page' : undefined} onClick={() => { tab.value = id; scrollTo(0, 0); }}><Icon n={id} />{n}{c > 0 && <i>{c}</i>}</button>; })}</nav>
+        <nav>{TABS.map(([id, n]) => { const c = { recos: unread.value, match: invites.value.length }[id]; return <button key={id} aria-current={tab.value === id ? 'page' : undefined} onClick={() => goTab(id)}><Solid n={id} />{n}{c > 0 && <i>{c}</i>}</button>; })}</nav>
       </div>
       {stack.value.map((v, i) => { const V = VIEWS[v.v]; return <div class={v.v === 'filter' ? 'layer sheeted' : 'layer'} key={`${i}${v.v}${v.t?.k ?? v.id ?? ''}`} inert={i < top - 1}><V {...v} /></div>; })}
     </>

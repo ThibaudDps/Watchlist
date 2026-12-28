@@ -107,10 +107,29 @@ export function say(text, undo) { toast.value = { text, undo }; clearTimeout(tid
 // Navigation : le bouton retour d'Android ferme l'écran du dessus.
 export const tab = signal('explorer');
 export const stack = signal([]);
-export function open(view) {
-  stack.value = [...stack.value, view];
-  try { history.pushState({ d: stack.value.length }, ''); } catch { /* cadre restreint */ }
+/** Sauts vers un onglet depuis un écran : de quoi revenir exactement où on était. */
+export const trail = signal([]);
+const push = () => { try { history.pushState({ d: stack.value.length, j: trail.value.length, i: (history.state?.i ?? 0) + 1 }, ''); } catch { /* cadre restreint */ } };
+const land = (d, j) => {
+  const from = trail.value[j];
+  if (from) { trail.value = trail.value.slice(0, j); from.undo(); tab.value = from.tab; }
+  stack.value = (from?.stack ?? stack.value).slice(0, d);
+};
+export function open(view) { stack.value = [...stack.value, view]; push(); }
+/** Va sur un onglet en gardant l'écran courant derrière. undo : remet les filtres d'avant au retour. */
+export function jump(to, label, undo) {
+  trail.value = [...trail.value, { tab: tab.value, stack: stack.value, label, undo }];
+  tab.value = to; stack.value = []; push(); scrollTo(0, 0);
 }
-export function back() { if (history.state?.d) history.back(); else stack.value = stack.value.slice(0, -1); }
-addEventListener('popstate', (e) => { stack.value = stack.value.slice(0, e.state?.d ?? 0); });
+export function back() {
+  if (history.state?.d || (history.state?.j && trail.value.length)) history.back();
+  else if (stack.value.length) stack.value = stack.value.slice(0, -1);
+  else if (trail.value.length) land(trail.value.at(-1).stack.length, trail.value.length - 1);
+}
+/** Barre du bas : on repart de zéro, sans laisser d'étapes à remonter derrière. */
+export function goTab(id) {
+  tab.value = id; scrollTo(0, 0);
+  if (trail.value.length) { trail.value = []; if (history.state?.i) history.go(-history.state.i); }
+}
+addEventListener('popstate', (e) => land(e.state?.d ?? 0, e.state?.j ?? 0));
 export function replaceTop(view) { stack.value = [...stack.value.slice(0, -1), view]; }
