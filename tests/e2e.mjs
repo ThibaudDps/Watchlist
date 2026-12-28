@@ -1,4 +1,4 @@
-// Deux téléphones, un vrai Firestore (émulateur + firestore.rules), réponses TMDB/OMDb/Wikipédia simulées.
+// Deux téléphones, un vrai Firestore (émulateur + firestore.rules), réponses TMDB/Wikipédia simulées.
 // Lancer d'abord : java -jar cloud-firestore-emulator.jar --port 8085 --rules firestore.rules
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -16,15 +16,15 @@ const prov = (i) => (i % 3 === 0 ? { FR: { link: 'https://www.themoviedb.org/x',
 const WIKI = '<h2>Distribution</h2><ul><li><a>Jean Test</a> (<abbr>VF</abbr>&nbsp;: <a>Paul Voix</a><sup>[1]</sup>)&nbsp;: Marc</li></ul><h3>Voix françaises</h3><ul><li>Anne Doublure : la narratrice</li></ul>';
 function mock(u) {
   const p = u.pathname.replace('/3', '');
-  if (u.host === 'www.omdbapi.com') return { Ratings: [{ Source: 'Rotten Tomatoes', Value: '91%' }] };
   if (u.host === 'www.wikidata.org') return { entities: { Q1: { claims: { P1265: [{ mainsnak: { datavalue: { value: '123' } } }] }, sitelinks: { frwiki: { title: 'Film 0' } } } } };
   if (u.host === 'fr.wikipedia.org') return u.searchParams.get('prop') === 'sections' ? { parse: { sections: [{ line: 'Distribution', number: '2', index: '2' }, { line: 'Voix françaises', number: '2.1', index: '3' }] } } : { parse: { text: WIKI } };
+  if (p === '/collection/7') return { parts: films.slice(0, 3) };
   if (p === '/configuration') return {};
   if (p === '/watch/providers/movie') return { results: [{ provider_id: 8, provider_name: 'Netflix', logo_path: null, display_priorities: { FR: 1 } }] };
   if (/^\/movie\/\d+$/.test(p)) {
     const i = +p.split('/')[2] - 100;
-    return { ...films[i], genres: [{ id: 35, name: 'Comédie' }], overview: `Synopsis ${i}`, runtime: 95, vote_count: 500, vote_average: 7.44, homepage: '', status: 'Released', videos: { results: [] }, recommendations: { results: [] },
-      credits: { crew: [{ job: 'Director', name: 'Réal' }], cast: [{ name: 'Jean Test', character: 'Marc', profile_path: null }] }, external_ids: { imdb_id: 'tt1', wikidata_id: 'Q1' }, 'watch/providers': { results: prov(i) } };
+    return { ...films[i], genres: [{ id: 35, name: 'Comédie' }], overview: `Synopsis ${i}`, runtime: 95, vote_count: 500, vote_average: 7.44, homepage: '', status: 'Released', original_language: 'ko', production_countries: [{ iso_3166_1: 'KR' }], belongs_to_collection: { id: 7, name: 'Saga Test' }, release_dates: { results: [{ iso_3166_1: 'FR', release_dates: [{ type: 3, certification: '12', release_date: '2020-02-12T00:00:00.000Z' }] }] }, videos: { results: [] }, recommendations: { results: [] },
+      credits: { crew: [{ job: 'Director', name: 'Réal' }, { job: 'Original Music Composer', name: 'Compo' }], cast: [{ name: 'Jean Test', character: 'Marc', profile_path: null }] }, external_ids: { imdb_id: 'tt1', wikidata_id: 'Q1' }, 'watch/providers': { results: prov(i) } };
   }
   return { results: films };
 }
@@ -44,7 +44,7 @@ const A = await prep(b), B = await prep(b);
 const step = (m) => console.log('✓', m);
 
 await A.goto(URL0); await A.tapText('Créer le groupe');
-await A.type('#name', 'Famille'); await A.type('#tmdb', 'k'); await A.type('#omdb', 'o'); await A.tapText('Créer');
+await A.type('#name', 'Famille'); await A.type('#tmdb', 'k'); await A.tapText('Créer');
 await A.see('Qui es-tu'); await A.type('#prenom', 'Ana'); await A.tapText('Entrer'); await A.see('au moins deux');
 const link = A.url(); assert.match(link, /#g=[A-Za-z0-9]{22}$/); step('groupe créé, code dans le lien');
 
@@ -52,8 +52,8 @@ await B.goto(URL0); await B.tapText('invitation'); await B.type('#code', link); 
 await B.see('Ana'); await B.type('#prenom', 'Bea'); await B.tapText('Entrer'); await A.see('Choisir avec Bea'); step('invitation collée, membre synchronisé');
 
 await A.tapText('Groupe et profil'); await A.tapText('Netflix'); await A.goBack(); await wait(200);
-await A.tapText('Explorer'); await A.tapText('Film 0'); await A.see('Paul Voix'); await A.see('91%'); await A.see('dans tes abonnements'); await A.see('AlloCiné'); await A.see('Anne Doublure');
-step('fiche : voix, presse, plateforme, liens');
+await A.tapText('Explorer'); await A.tapText('Film 0'); await A.see('Paul Voix'); await A.see('12 février 2020'); await A.see('Déconseillé aux moins de 12 ans'); await A.see('Corée du Sud'); await A.see('Compo'); await A.see('Saga Test'); await A.see('dans tes abonnements'); await A.see('AlloCiné'); await A.see('Anne Doublure');
+step('fiche : voix, dates, équipe, saga, plateforme, liens');
 await A.tapText('Recommander'); await A.tapText('Bea', '.pick button'); await A.type('#mot', 'Fonce'); await A.tapText('Envoyer'); await A.tapText('Terminé'); await A.goBack();
 await B.waitForSelector('nav i'); await B.tapText('Recos'); await B.see('Fonce'); await B.tapText('À voir', '.reco button'); await wait(300);
 await A.tapText('Recos', 'nav button'); await A.tapText('Envoyées'); await A.see('veut le voir'); step('reco reçue en direct, réaction visible par l’expéditeur');

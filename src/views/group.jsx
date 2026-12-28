@@ -9,14 +9,14 @@ const invite = async () => {
 };
 
 export function Welcome() {
-  const [mode, setMode] = useState(null), [v, set] = useState({ name: '', tmdb: '', omdb: '', code: '' }), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState(null), [v, set] = useState({ name: '', tmdb: '', code: '' }), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false);
   const on = (k) => ({ id: k, value: v[k], onInput: (e) => set({ ...v, [k]: e.target.value }) });
   const submit = async (e) => {
     e.preventDefault(); setMsg(''); setBusy(true);
     try {
       if (mode === 'join') { if (!(await join(v.code))) setMsg("Ce lien n'est pas complet. Copie-le en entier."); }
       else if (!(await cat.checkKey(v.tmdb.trim()))) setMsg('TMDB refuse cette clé. Vérifie le copier-coller.');
-      else await createGroup({ name: v.name.trim(), tmdb: v.tmdb.trim(), omdb: v.omdb.trim() });
+      else await createGroup({ name: v.name.trim(), tmdb: v.tmdb.trim() });
     } catch (x) { console.error(x); setMsg('Impossible de joindre le serveur. Vérifie la connexion et réessaie.'); }
     setBusy(false);
   };
@@ -27,8 +27,7 @@ export function Welcome() {
         : <form onSubmit={submit}>
           {mode === 'join' ? <label class="field">Lien d'invitation<input {...on('code')} required autocomplete="off" placeholder="Colle le lien reçu" /></label> : <>
             <label class="field">Nom du groupe<input {...on('name')} required maxLength={30} placeholder="La famille" /></label>
-            <label class="field">Clé TMDB<input {...on('tmdb')} required autocomplete="off" /><small>Gratuite, sur <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noreferrer">themoviedb.org</a></small></label>
-            <label class="field">Clé OMDb, facultative<input {...on('omdb')} autocomplete="off" /><small>Pour les notes de la presse, sur <a href="https://www.omdbapi.com/apikey.aspx" target="_blank" rel="noreferrer">omdbapi.com</a></small></label></>}
+            <label class="field">Clé TMDB<input {...on('tmdb')} required autocomplete="off" /><small>Gratuite, sur <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noreferrer">themoviedb.org</a></small></label></>}
           {msg && <p class="error" role="alert">{msg}</p>}
           <button class="big" disabled={busy}>{busy ? 'Un instant…' : mode === 'join' ? 'Rejoindre' : 'Créer'}</button><button type="button" class="link" onClick={() => setMode(null)}>Retour</button>
         </form>}
@@ -49,7 +48,7 @@ export function WhoAreYou() {
 
 export function MeView() {
   const [plats, err] = useLoad(cat.platforms, []);
-  const [name, setName] = useState(me.value.name), [keys, setKeys] = useState({ tmdb: group.value.tmdb ?? '', omdb: group.value.omdb ?? '' }), [sure, setSure] = useState(false);
+  const [name, setName] = useState(me.value.name), [keys, setKeys] = useState({ tmdb: group.value.tmdb ?? '' }), [sure, setSure] = useState(false);
   const mine = me.value.plat ?? [], has = (p) => mine.some((x) => x.n === p.n);
   const ios = /iPhone|iPad/.test(navigator.userAgent), app = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   return (
@@ -65,8 +64,7 @@ export function MeView() {
       {!DEMO && !app && <section><h2>Installer Watchlist</h2><p>{ios ? 'Dans Safari : bouton Partager, puis « Sur l’écran d’accueil ».' : 'Dans Chrome : menu, puis « Ajouter à l’écran d’accueil ».'}</p></section>}
       {!DEMO && <details><summary>Réglages du groupe</summary>
         <label class="field">Clé TMDB<input id="k-tmdb" value={keys.tmdb} autocomplete="off" onInput={(e) => setKeys({ ...keys, tmdb: e.target.value })} /></label>
-        <label class="field">Clé OMDb<input id="k-omdb" value={keys.omdb} autocomplete="off" onInput={(e) => setKeys({ ...keys, omdb: e.target.value })} /></label>
-        <button class="ghost" onClick={() => { saveGroup({ tmdb: keys.tmdb.trim(), omdb: keys.omdb.trim() || null }); say('Réglages enregistrés'); }}>Enregistrer</button>
+        <button class="ghost" onClick={() => { saveGroup({ tmdb: keys.tmdb.trim() }); say('Réglages enregistrés'); }}>Enregistrer</button>
         <button class="link" onClick={() => (sure ? leave() : setSure(true))}>{sure ? 'Confirmer : quitter sur ce téléphone' : 'Quitter le groupe sur ce téléphone'}</button></details>}
       <footer class="soft">{DEMO ? 'Démo : les titres sont réels, les plateformes, les avis et les membres sont des exemples.' : <><img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB" width="90" onError={(e) => { e.target.hidden = true; }} /><br />This product uses the TMDB API but is not endorsed or certified by TMDB. Plateformes : JustWatch. Voix françaises : Wikipédia.</>}</footer>
     </div>

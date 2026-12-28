@@ -1,15 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseLine, norm } from '../src/lib/voices.js';
+import { parseLine, norm, sameRole } from '../src/lib/voices.js';
 import { availability, availabilityLabel, mergeProviders } from '../src/lib/providers.js';
 import { buildDeck, matches, done } from '../src/lib/night.js';
-import { parsePress, toRef } from '../src/lib/catalog.js';
+import { toRef } from '../src/lib/catalog.js';
 
 test('voix françaises : formats Wikipédia', () => {
   assert.deepEqual(parseLine('Leonardo DiCaprio (VF : Damien Ferrette ; VQ : Joël Legendre) : Dominic « Dom » Cobb, l’extracteur'), { actor: 'Leonardo DiCaprio', voice: 'Damien Ferrette', role: 'Dominic « Dom » Cobb' });
   assert.deepEqual(parseLine('Tom Hardy\u00a0(VF\u00a0: Patrice Baudrier[12]) : Eames'), { actor: 'Tom Hardy', voice: 'Patrice Baudrier', role: 'Eames' });
   assert.deepEqual(parseLine('Marion Cotillard (VF et VQ : elle-même) : Mallorie Cobb'), { actor: 'Marion Cotillard', voice: 'elle-même', role: 'Mallorie Cobb' });
   assert.equal(parseLine('Leonardo DiCaprio : Cobb'), null);
+  assert.ok(sameRole('Chihiro (voice)', 'Chihiro Ogino / Sen'));
+  assert.ok(!sameRole('Haku', 'Chihiro Ogino / Sen'));
   assert.equal(norm('Tōru  Élise'), 'toru elise');
 });
 test('plateformes : du plus simple au moins simple', () => {
@@ -32,7 +34,6 @@ test('match : tout le monde a dit oui ; une annulation retire le vote', () => {
   assert.ok(done(n, 'a'));
   assert.ok(!done({ ...n, votes: { a: { m1: true, m2: null } } }, 'a'));
 });
-test('formats TMDB et OMDb', () => {
+test('format TMDB', () => {
   assert.deepEqual(toRef({ id: 5, media_type: 'tv', name: 'X', first_air_date: '2016-07-15', genre_ids: [18] }), { k: 't5', ti: 'X', y: 2016, p: null, g: [18] });
-  assert.deepEqual(parsePress({ Ratings: [{ Source: 'Metacritic', Value: '74/100' }, { Source: 'Autre', Value: '1' }] }), [{ n: 'Metacritic', who: 'presse', v: '74/100' }]);
 });

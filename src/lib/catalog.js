@@ -1,4 +1,4 @@
-// Catalogue réel : TMDB (fiches, plateformes via JustWatch), OMDb (presse), Wikidata + Wikipédia FR (doublage).
+// Catalogue réel : TMDB (fiches, plateformes via JustWatch), Wikidata + Wikipédia FR (doublage).
 import { cached } from './cache.js';
 import { parseVoices } from './voices.js';
 
@@ -54,16 +54,21 @@ export const platforms = () => cached('platforms', 7 * D, async () => {
     .map((p) => ({ id: p.provider_id, n: p.provider_name.replace(/^Amazon Prime Video$/, 'Prime Video'), l: p.logo_path }));
 });
 
-export const details = (k) => cached(`d:${k}`, D, async () => {
+export const details = (k) => cached(`d2:${k}`, D, async () => {
   const film = k[0] === 'm', id = k.slice(1), path = `/${film ? 'movie' : 'tv'}/${id}`;
   const credits = film ? 'credits' : 'aggregate_credits';
   const r = await tmdb(path, {
-    append_to_response: `${credits},external_ids,watch/providers,videos,recommendations`,
+    append_to_response: `${credits},external_ids,watch/providers,videos,recommendations,keywords,${film ? 'release_dates' : 'content_ratings'}`,
     include_video_language: 'fr,en',
   });
   if (!r.overview) r.overview = (await tmdb(path, { language: 'en-US' }).catch(() => ({}))).overview ?? '';
   const fr = r['watch/providers']?.results?.FR ?? {};
   const prov = (...names) => names.flatMap((n) => fr[n] ?? []).map((p) => ({ id: p.provider_id, n: p.provider_name, l: p.logo_path }));
+  const crew = r[credits].crew ?? [];
+  const jobs = (...js) => [...new Set(crew.filter((c) => js.includes(c.job) || c.jobs?.some((j) => js.includes(j.job))).map((c) => c.name))].slice(0, 4);
+  // Sorties françaises : 2-3 = cinéma, 4 = numérique, 5 = physique, 6 = télévision.
+  const out = r.release_dates?.results?.find((x) => x.iso_3166_1 === 'FR')?.release_dates ?? [];
+  const dateOf = (...types) => out.filter((x) => types.includes(x.type)).map((x) => x.release_date.slice(0, 10)).sort()[0] ?? null;
   const vids = r.videos?.results?.filter((v) => v.site === 'YouTube') ?? [];
   const trailer = vids.find((v) => v.type === 'Trailer' && v.iso_639_1 === 'fr') ?? vids.find((v) => v.type === 'Trailer') ?? vids[0];
   return {
@@ -76,7 +81,21 @@ export const details = (k) => cached(`d:${k}`, D, async () => {
     seasons: r.number_of_seasons ?? null,
     ended: ['Ended', 'Canceled'].includes(r.status),
     by: film ? r.credits.crew.filter((c) => c.job === 'Director').map((c) => c.name) : r.created_by.map((c) => c.name),
-    cast: r[credits].cast.slice(0, 14).map((c) => ({ n: c.name, c: c.character ?? c.roles?.[0]?.character ?? '', p: c.profile_path })),
+    team: [
+      ['Scénario', jobs('Screenplay', 'Writer', 'Story')], ["D'après l'œuvre de", jobs('Novel', 'Comic Book', 'Characters', 'Book')],
+      ['Musique', jobs('Original Music Composer')], ['Image', jobs('Director of Photography')],
+      ['Production', (r.production_companies ?? []).slice(0, 4).map((c) => c.name)], ['Diffuseur', (r.networks ?? []).map((n) => n.name)],
+    ].filter(([, l]) => l.length),
+    tag: r.tagline || null,
+    out: film ? { first: r.release_date || null, cinema: dateOf(2, 3), digital: dateOf(4), physical: dateOf(5) } : { first: r.first_air_date || null, last: r.last_air_date || null, next: r.next_episode_to_air ? { d: r.next_episode_to_air.air_date, s: r.next_episode_to_air.season_number, e: r.next_episode_to_air.episode_number } : null },
+    status: r.status ?? null,
+    lang: r.original_language ?? null,
+    countries: (r.production_countries ?? []).map((c) => c.iso_3166_1),
+    age: (film ? out.find((x) => x.certification)?.certification : r.content_ratings?.results?.find((x) => x.iso_3166_1 === 'FR')?.rating) || null,
+    saga: r.belongs_to_collection ? { id: r.belongs_to_collection.id, n: r.belongs_to_collection.name } : null,
+    parts: (r.seasons ?? []).filter((x) => x.season_number > 0).map((x) => ({ n: x.season_number, eps: x.episode_count, d: x.air_date, ov: x.overview })),
+    eps: r.number_of_episodes ?? null,
+    cast: r[credits].cast.slice(0, 40).map((c) => ({ n: c.name, c: c.character ?? c.roles?.[0]?.character ?? '', p: c.profile_path })),
     vote: r.vote_count > 10 ? Math.round(r.vote_average * 10) / 10 : null,
     prov: { link: fr.link ?? null, incl: prov('flatrate', 'free', 'ads'), paid: prov('rent', 'buy') },
     trailer: trailer ? `https://www.youtube.com/watch?v=${trailer.key}` : null,
@@ -87,14 +106,8 @@ export const details = (k) => cached(`d:${k}`, D, async () => {
   };
 });
 
-export const press = (imdb) => (!imdb || !keys.omdb ? Promise.resolve([]) : cached(`p:${imdb}`, 7 * D, async () => {
-  const r = await json(`https://www.omdbapi.com/?i=${imdb}&apikey=${encodeURIComponent(keys.omdb)}`);
-  return parsePress(r);
-}));
-export function parsePress(r) {
-  const names = { 'Internet Movie Database': ['IMDb', 'public'], 'Rotten Tomatoes': ['Rotten Tomatoes', 'presse'], Metacritic: ['Metacritic', 'presse'] };
-  return (r.Ratings ?? []).filter((x) => names[x.Source]).map((x) => ({ n: names[x.Source][0], who: names[x.Source][1], v: x.Value }));
-}
+/** Les autres films de la même saga, dans l'ordre de sortie. */
+export const saga = (id) => cached(`s:${id}`, 7 * D, async () => refs((await tmdb(`/collection/${id}`)).parts, 'movie').sort((a, b) => (a.y ?? 9999) - (b.y ?? 9999)));
 
 const wiki = (host, params) => json(`https://${host}/w/api.php?${new URLSearchParams({ format: 'json', formatversion: 2, origin: '*', ...params })}`);
 

@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { cat, me, myLib, libs, others, members, setEntry, sendReco, open, back, replaceTop, say, who } from '../lib/store.js';
 import { availability, openUrl } from '../lib/providers.js';
-import { norm } from '../lib/voices.js';
+import { norm, sameRole } from '../lib/voices.js';
 import { Icon, Cover, Tile, Logo, RateInput, Stars, Avatar, useLoad, today, kind } from '../ui.jsx';
 
 export const STATES = { todo: 'À voir', doing: 'En cours', seen: 'Vu' };
@@ -29,7 +29,7 @@ function Cast({ d }) {
   const [fr, err] = useLoad(() => cat.french(d.k, d.wd), [d.k]);
   const [all, setAll] = useState(false);
   const voices = fr?.voices ?? [];
-  const voiceOf = (c) => voices.find((v) => v.actor && norm(v.actor) === norm(c.n)) ?? voices.find((v) => !v.actor && v.role && norm(c.c).startsWith(norm(v.role)));
+  const voiceOf = (c) => voices.find((v) => v.actor && norm(v.actor) === norm(c.n)) ?? voices.find((v) => !v.actor && sameRole(c.c, v.role));
   const list = all ? d.cast : d.cast.slice(0, 6);
   const orphan = voices.filter((v) => !d.cast.some((c) => voiceOf(c) === v)).slice(0, 12);
   return (
@@ -39,9 +39,9 @@ function Cast({ d }) {
         <ul class="cast">
           {list.map((c) => {
             const v = voiceOf(c);
-            return <li key={c.n + c.c}><b>{c.n}</b><span>{c.c}</span>{v && <em>Voix : {v.voice}</em>}</li>;
+            return <li key={c.n + c.c}>{c.p && <img src={cat.poster(c.p, 185)} alt="" loading="lazy" />}<div><b>{c.n}</b><span>{c.c}</span>{v && <em>Voix : {v.voice}</em>}</div></li>;
           })}
-          {(all || d.cast.length <= 6) && orphan.map((v) => <li key={v.voice + v.role}><b>{v.actor || v.role}</b><em>Voix : {v.voice}</em></li>)}
+          {(all || d.cast.length <= 6) && orphan.map((v) => <li key={v.voice + v.role}><div><b>{v.actor || v.role}</b><em>Voix : {v.voice}</em></div></li>)}
         </ul>
         {d.cast.length > 6 && !all && <button class="link" onClick={() => setAll(true)}>Voir tout le casting</button>}
         {fr && !voices.length && <p class="soft">Voix françaises non renseignées. <a target="_blank" rel="noreferrer" href={`https://www.google.com/search?q=${encodeURIComponent(`"${d.ti}" ${d.y ?? ''} doublage voix françaises`)}`}>Chercher</a></p>}
@@ -58,6 +58,35 @@ function Links({ d, fr }) {
     ['IMDb', /^tt/.test(d.imdb ?? '') && `https://www.imdb.com/title/${d.imdb}/`], ['Site officiel', /^https?:/.test(d.web ?? '') && d.web],
   ].filter(([, u]) => u);
   return l.length > 0 && <section><h2>Liens</h2><p class="chips">{l.map(([n, u]) => <a class="chip" key={n} href={u} target="_blank" rel="noreferrer">{n}</a>)}</p></section>;
+}
+
+const date = (d) => new Date(`${d}T12:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+const label = (type, code) => { try { return new Intl.DisplayNames('fr', { type }).of(code); } catch { return code; } };
+const STATUS = { 'Returning Series': 'En cours', Ended: 'Terminée', Canceled: 'Annulée', 'In Production': 'En production', Planned: 'Annoncée', Released: null, 'Post Production': 'En postproduction' };
+
+function Facts({ d }) {
+  const film = d.k[0] === 'm', o = d.out ?? {};
+  const rows = [
+    ...(film ? [['Sortie en France', o.cinema && date(o.cinema)], ['Première sortie', o.first && o.first !== o.cinema && date(o.first)], ['Sortie numérique', o.digital && date(o.digital)], ['Sortie DVD et Blu-ray', o.physical && date(o.physical)]]
+      : [['Première diffusion', o.first && date(o.first)], ['Dernier épisode', o.last && date(o.last)], ['Prochain épisode', o.next?.d && `${date(o.next.d)}, saison ${o.next.s}, épisode ${o.next.e}`]]),
+    ['Statut', STATUS[d.status]],
+    ...(d.team ?? []).map(([n, l]) => [n, l.join(', ')]),
+    ['Pays', d.countries?.map((c) => label('region', c)).join(', ')], ['Langue originale', d.lang && label('language', d.lang)],
+    ['Classification', d.age && (/^\d+$/.test(d.age) ? `Déconseillé aux moins de ${d.age} ans` : d.age === 'U' ? 'Tous publics' : d.age)],
+    ['Note du public', d.vote && `${String(d.vote).replace('.', ',')}/10 sur TMDB`],
+  ].filter(([, v]) => v);
+  return rows.length > 0 && <section><h2>En détail</h2><dl>{rows.map(([n, v]) => <div key={n}><dt>{n}</dt><dd>{v}</dd></div>)}</dl></section>;
+}
+const Seasons = ({ d }) => d.parts?.length > 0 && (
+  <section><h2>Saisons{d.eps ? `, ${d.eps} épisodes` : ''}</h2><div class="seasons">{d.parts.map((s) => {
+    const head = <><b>Saison {s.n}</b><span>{s.eps ? `${s.eps} épisode${s.eps > 1 ? "s" : ""}` : ""}{s.d ? `, ${s.d.slice(0, 4)}` : ''}</span></>;
+    return s.ov ? <details key={s.n}><summary>{head}</summary><p>{s.ov}</p></details> : <p class="row" key={s.n}>{head}</p>;
+  })}</div></section>
+);
+function Saga({ d }) {
+  const [list] = useLoad(() => cat.saga(d.saga.id), [d.saga.id]);
+  const rest = list?.filter((t) => t.k !== d.k);
+  return rest?.length > 0 && <section><h2>{d.saga.n}</h2><div class="rail">{rest.map((r) => <Tile key={r.k} t={r} onClick={() => open({ v: 'title', t: r })}><small>{r.y ?? 'À venir'}</small></Tile>)}</div></section>;
 }
 
 function Mine({ t }) {
@@ -94,10 +123,8 @@ function Circle({ t }) {
 
 export function TitleView({ t }) {
   const [d, err, retry] = useLoad(() => cat.details(t.k), [t.k]);
-  const [press] = useLoad(() => (d ? cat.press(d.imdb) : Promise.resolve([])), [d?.k]);
   const x = d ?? t;
   const facts = [kind(t), x.y, d?.min && `${Math.floor(d.min / 60) ? `${Math.floor(d.min / 60)} h ` : ''}${String(d.min % 60).padStart(d.min > 59 ? 2 : 1, '0')}${d.min < 60 ? ' min' : ''}`, d?.seasons && `${d.seasons} saison${d.seasons > 1 ? 's' : ''}`].filter(Boolean).join(', ');
-  const notes = [...(press ?? []), ...(d?.vote ? [{ n: 'TMDB', who: 'public', v: `${String(d.vote).replace('.', ',')}/10` }] : [])];
   return (
     <article class="screen title">
       <header class="bar"><button class="round" onClick={back} aria-label="Retour"><Icon n="dos" /></button></header>
@@ -110,10 +137,12 @@ export function TitleView({ t }) {
       {err && <div class="empty"><p>Fiche indisponible sans connexion : elle n'a pas encore été ouverte sur ce téléphone.</p><button class="ghost" onClick={retry}>Réessayer</button></div>}
       {d && <>
         <Platforms d={d} />
-        {d.ov && <section><h2>Synopsis</h2><p>{d.ov}</p>{d.by.length > 0 && <p class="soft">{t.k[0] === 'm' ? 'Réalisation' : 'Création'} : {d.by.join(', ')}</p>}</section>}
+        {(d.ov || d.by.length > 0) && <section><h2>Synopsis</h2>{d.tag && <p class="tag">{d.tag}</p>}<p>{d.ov || 'Pas encore de synopsis.'}</p>{d.by.length > 0 && <p class="soft">{t.k[0] === 'm' ? 'Réalisation' : 'Création'} : {d.by.join(', ')}</p>}</section>}
         <Circle t={t} />
-        {notes.length > 0 && <section><h2>Notes de la presse et du public</h2><ul class="scores">{notes.map((n) => <li key={n.n}><strong>{n.v}</strong><b>{n.n}</b><span>{n.who}</span></li>)}</ul></section>}
         <Cast d={d} />
+        <Facts d={d} />
+        <Seasons d={d} />
+        {d.saga && <Saga d={d} />}
         {d.recs.length > 0 && <section><h2>Dans le même esprit</h2><div class="rail">{d.recs.map((r) => <Tile key={r.k} t={r} onClick={() => open({ v: 'title', t: r })} />)}</div></section>}
       </>}
     </article>

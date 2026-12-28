@@ -1,4 +1,4 @@
 // À chaque mise en ligne : ajouter une ligne en haut. Elle s'affiche après la mise à jour.
 export const CHANGELOG = [
-  { v: '0.1.0', text: 'Première version : fiches, bibliothèque, recos et match du soir.' },
+  { v: '0.1.0', text: 'Première version : fiches complètes, bibliothèque, recos et match du soir.' },
 ];

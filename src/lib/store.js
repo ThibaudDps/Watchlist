@@ -58,9 +58,9 @@ effect(() => {
   if (codeOf(location.hash.slice(1)) !== gid.value) history.replaceState(history.state, '', `#g=${gid.value}`);
 });
 
-export async function createGroup({ name, tmdb, omdb }) {
+export async function createGroup({ name, tmdb }) {
   const g = rnd(22);
-  await (await backend()).createGroup(g, { name, tmdb, omdb: omdb || null, members: {}, at: Date.now() });
+  await (await backend()).createGroup(g, { name, tmdb, members: {}, at: Date.now() });
   gid.value = g;
   await start();
 }
