@@ -20,7 +20,7 @@ function mock(u) {
   if (u.host === 'fr.wikipedia.org') return u.searchParams.get('prop') === 'sections' ? { parse: { sections: [{ line: 'Distribution', number: '2', index: '2' }, { line: 'Voix françaises', number: '2.1', index: '3' }] } } : { parse: { text: WIKI } };
   if (p === '/collection/7') return { parts: films.slice(0, 3) };
   if (p === '/configuration') return {};
-  if (p === '/watch/providers/movie') return { results: [{ provider_id: 8, provider_name: 'Netflix', logo_path: null, display_priorities: { FR: 1 } }] };
+  if (/^\/watch\/providers\//.test(p)) return { results: [{ provider_id: 8, provider_name: 'Netflix', logo_path: null, display_priorities: { FR: 1 } }] };
   if (p === '/search/person') return { results: [{ id: 50, name: 'Jean Test', profile_path: null, known_for_department: 'Acting', known_for: [{}] }, { id: 60, name: 'Jean Testard', profile_path: null, known_for: [{}] }] };
   if (/^\/person\//.test(p)) return { name: 'Jean Test', profile_path: null, known_for_department: 'Acting', combined_credits: { cast: films.slice(0, 3).map((f) => ({ ...f, character: 'Marc' })), crew: [{ ...films[4], job: 'Director' }] } };
   if (/\/recommendations$/.test(p)) return { results: films.map((f) => ({ ...f, vote_count: 500, vote_average: 7 })) };

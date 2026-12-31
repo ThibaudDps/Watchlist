@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseLine, norm, sameRole } from '../src/lib/voices.js';
-import { availability, availabilityLabel, mergeProviders, BRANDS, brandStyle } from '../src/lib/providers.js';
+import { availability, availabilityLabel, mergeProviders, platformList, BRANDS, brandStyle } from '../src/lib/providers.js';
 import { CHANGELOG, since } from '../src/changelog.js';
 import { duoId, duoOf, matches, feed } from '../src/lib/night.js';
 import { level, liked, taste, because } from '../src/lib/taste.js';
@@ -90,4 +90,14 @@ test('recos par goût : convergence, adoré compte double, rien de déjà connu,
   assert.deepEqual(ks(out.map((x) => x.t)), ['m10', 'm12', 'm11']);
   assert.equal(because(out[0].why), 'Parce que tu as adoré m2'); assert.equal(because(out[1].why), 'Parce que tu as aimé m1 et m4');
   assert.deepEqual(taste(seeds, [undefined, undefined, undefined], () => false), []);
+});
+test('abonnements : grandes plateformes françaises, offres regroupées, ni location ni services confidentiels', () => {
+  // Noms et numéros de TMDB pour la France, relevés fin 2026.
+  const FR = { 8: 'Netflix', 119: 'Amazon Prime Video', 350: 'Apple TV', 337: 'Disney Plus', 2: 'Apple TV Store', 283: 'Crunchyroll', 381: 'Canal+', 58: 'Canal VOD', 234: 'Arte', 2671: 'ARTE VOD', 35: 'Rakuten TV', 11: 'MUBI', 415: 'Animation Digital Network', 389: 'Sooner', 147: 'M6+', 1754: 'TF1+', 531: 'Paramount Plus', 193: 'SFR Play', 513: 'Shadowz', 1899: 'HBO Max',
+    685: 'Cine+ OCS Amazon Channel', 1796: 'Netflix Standard with Ads', 2100: 'Amazon Prime Video with Ads', 2243: 'Apple TV Amazon Channel', 2173: 'Anime Digital Network Amazon Channel', 2303: 'Paramount Plus Premium', 582: 'Paramount+ Amazon Channel', 1825: 'HBO Max  Amazon Channel', 1889: 'Universal+ Amazon Channel', 2535: 'France TV Amazon Channel', 2744: 'INA madelen', 9001: 'BroadwayHD' };
+  const l = platformList(Object.entries(FR).flatMap(([id, n]) => { const p = { provider_id: +id, provider_name: n, logo_path: `/${id}` }; return [p, p]; })), get = (n) => l.find((x) => x.n === n);
+  assert.deepEqual(l.map((x) => x.n), ['Netflix', 'Prime Video', 'Disney+', 'Canal+', 'HBO Max', 'Apple TV+', 'Paramount+', 'Crunchyroll', 'ADN', 'Ciné+ OCS', 'Arte', 'TF1+', 'M6+', 'France TV', 'Universal+', 'MUBI', 'Shadowz', 'Sooner', 'Madelen', 'SFR Play']);
+  assert.deepEqual(get('HBO Max'), { id: 1899, ids: [1899, 1825], n: 'HBO Max', l: '/1899' }); assert.deepEqual(get('Paramount+').ids, [531, 2303, 582]); assert.deepEqual(get('Prime Video').ids, [119, 2100]);
+  // Un abo enregistré sous l'ancien nom reste reconnu.
+  for (const [a, b] of [['Max', 'HBO Max'], ['Disney Plus', 'Disney+'], ['Apple TV Plus', 'Apple TV'], ['Paramount Plus', 'Paramount+ Amazon Channel']]) assert.equal(availability({ incl: [{ id: 1, n: a }] }, [{ id: 2, n: b }]).kind, 'owned', a);
 });

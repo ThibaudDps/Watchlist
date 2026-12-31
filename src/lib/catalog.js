@@ -1,5 +1,6 @@
 // Catalogue réel : TMDB (fiches, plateformes via JustWatch), Wikidata + Wikipédia FR (doublage).
 import { cached } from './cache.js';
+import { platformList } from './providers.js';
 import { norm, parseVoices } from './voices.js';
 
 const H = 3600e3, D = 24 * H;
@@ -76,7 +77,7 @@ export async function browse({ film, genres, platforms, from, to, sort = 'recent
   };
   if (from) p[`${day}.gte`] = from;
   if (genres?.length) p.with_genres = genres.join('|');
-  if (platforms?.length) p.with_watch_providers = platforms.map((x) => x.id).join('|');
+  if (platforms?.length) p.with_watch_providers = platforms.flatMap((x) => x.ids ?? [x.id]).join('|');
   return refs((await tmdb(`/discover/${film ? 'movie' : 'tv'}`, p)).results, film ? 'movie' : 'tv');
 }
 /** À la une : films sortis depuis moins de 15 mois, séries avec un épisode récent. */
@@ -84,19 +85,15 @@ export const fresh = ({ film, genres, platforms }) => cached(`fresh:${film}:${ge
   const p = { watch_region: 'FR', with_watch_monetization_types: STREAM, sort_by: 'popularity.desc', 'vote_count.gte': 10, include_adult: false };
   Object.assign(p, film ? { 'primary_release_date.gte': iso(450), 'primary_release_date.lte': iso() } : { 'air_date.gte': iso(90), 'air_date.lte': iso() });
   if (genres?.length) p.with_genres = genres.join('|');
-  if (platforms?.length) p.with_watch_providers = platforms.map((x) => x.id).join('|');
+  if (platforms?.length) p.with_watch_providers = platforms.flatMap((x) => x.ids ?? [x.id]).join('|');
   return refs((await tmdb(`/discover/${film ? 'movie' : 'tv'}`, p)).results, film ? 'movie' : 'tv').slice(0, 10);
 });
 export const cinema = (page = 1) => cached(`cine:${page}`, 6 * H, async () => refs((await tmdb('/movie/now_playing', { region: 'FR', page })).results, 'movie'));
 export const soon = () => cached('soon', 6 * H, async () => refs((await tmdb('/movie/upcoming', { region: 'FR' })).results.filter((r) => r.release_date > iso()), 'movie'));
 
-export const platforms = () => cached('platforms', 7 * D, async () => {
-  const { results } = await tmdb('/watch/providers/movie', { watch_region: 'FR' });
-  return results
-    .sort((a, b) => (a.display_priorities?.FR ?? 999) - (b.display_priorities?.FR ?? 999))
-    .filter((p) => !/channel|with ads/i.test(p.provider_name))
-    .slice(0, 24)
-    .map((p) => ({ id: p.provider_id, n: p.provider_name.replace(/^Amazon Prime Video$/, 'Prime Video'), l: p.logo_path }));
+export const platforms = () => cached('platforms2', 7 * D, async () => {
+  const lists = await Promise.all(['movie', 'tv'].map((w) => tmdb(`/watch/providers/${w}`, { watch_region: 'FR' })));
+  return platformList(lists.flatMap((l) => l.results));
 });
 
 /** Plateformes d'un titre seulement (requête légère, pour les logos sous les affiches). */

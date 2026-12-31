@@ -1,6 +1,7 @@
 // À chaque mise en ligne : ajouter une version en haut, avec des lignes courtes et sans jargon.
 // La modale de mise à jour affiche toutes les lignes ajoutées depuis la version installée.
 export const CHANGELOG = [
+  { v: '0.13.1', items: ['Plateformes ajoutées : HBO Max, Paramount+, TF1+, Ciné+ OCS, Shadowz et d\'autres', 'Coche les tiennes dans Mes abos'] },
   { v: '0.13.0', items: ['Recos : onglets Pour toi, Reçues et Envoyées'] },
   { v: '0.12.0', items: ['Fiche : « Mon avis » s\'ouvre sur place, sous Vu et À voir', 'Fiche plus courte : plus de mot ni de date à remplir'] },
   { v: '0.11.0', items: ['Avis plus simples : Pas pour moi, J\'ai aimé, J\'ai adoré', 'Reco app : des idées selon ce que tu as aimé', 'Fiche : rangée « Dans le même goût »', 'Tes anciennes étoiles sont conservées'] },

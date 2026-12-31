@@ -1,7 +1,7 @@
 # Suivi
 
 ## État
-v0.13.0 en ligne. Explorer, Match, Recos, Biblio, fiche complète, recherche par titre ou personne.
+v0.13.1 en ligne. Explorer, Match, Recos, Biblio, fiche complète, recherche par titre ou personne.
 
 ## Décisions
 - Pas de compte : un prénom et un lien d'invitation, qui vaut mot de passe. Pas de notifications.
@@ -12,6 +12,7 @@ v0.13.0 en ligne. Explorer, Match, Recos, Biblio, fiche complète, recherche par
 - Supprimer une reco la masque, rien n'est effacé.
 
 ## Contraintes
+- Plateformes : TMDB sépare les offres (pub, chaînes Amazon), l'appli les regroupe par nom. La liste proposée est choisie à la main (`OFFERS` dans `src/lib/providers.js`). france.tv est mal couvert par TMDB.
 - TMDB ne donne pas la date d'arrivée sur une plateforme : « Nouveautés » = sorti récemment et déjà en streaming.
 - Sur iPhone, l'icône installée ne change pas toute seule.
 
