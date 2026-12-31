@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
-import { cat, open, back, inbox, sent, dropReco, meId, me, who, myLib, setEntry, libs, openReco, others, jump, goTab, trail } from '../lib/store.js';
+import { cat, open, back, inbox, unread, sent, dropReco, meId, me, who, myLib, setEntry, libs, openReco, others, jump, goTab, trail } from '../lib/store.js';
 import { availability } from '../lib/providers.js';
 import { ENOUGH, because, level, liked, taste } from '../lib/taste.js';
 import { GENRES, genresFor } from '../lib/night.js';
@@ -154,7 +154,7 @@ export function Explore() {
 }
 
 /* ---------- Recos ---------- */
-const side = signal('in');
+const last = signal('app'); // dernier onglet choisi
 function Status({ r, m }) {
   const e = libs.value[m]?.[r.t.k], n = who(m).name;
   if (!e) return <li>{n} {r.open?.[m] ? "l'a ouverte" : "ne l'a pas encore ouverte"}</li>;
@@ -204,13 +204,14 @@ function TasteRecos() {
     {blank.length > 0 && <details class="fold"><summary>Donner d'autres avis<Icon n="bas" /></summary><ToRate list={blank} /></details>}</>;
 }
 export function Recos() {
-  const list = side.value === 'in' ? inbox.value : sent.value;
+  // Une reco pas encore ouverte passe avant : on arrive directement dessus.
+  const [side, setSide] = useState(() => (unread.value ? 'in' : last.value)), list = side === 'in' ? inbox.value : sent.value;
   return (
     <main>
       <h1>Recos</h1>
-      <Tabs items={[['in', 'Pour toi'], ['app', 'Reco app'], ['out', 'Envoyées']]} value={side.value} onChange={(k) => { side.value = k; }} />
-      {side.value === 'app' ? <TasteRecos /> : list.length ? <ul class="recos">{list.map((r) => <Reco key={r.id} r={r} />)}</ul>
-        : <Empty title={side.value === 'in' ? 'Aucune reco' : 'Rien envoyé'}></Empty>}
+      <Tabs items={[['app', 'Pour toi'], ['in', 'Reçues', unread.value || null, true], ['out', 'Envoyées']]} value={side} onChange={(k) => { last.value = k; setSide(k); }} />
+      {side === 'app' ? <TasteRecos /> : list.length ? <ul class="recos">{list.map((r) => <Reco key={r.id} r={r} />)}</ul>
+        : <Empty title={side === 'in' ? 'Aucune reco reçue' : 'Rien envoyé'}></Empty>}
     </main>
   );
 }

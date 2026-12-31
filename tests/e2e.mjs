@@ -104,7 +104,7 @@ await B.tapText('Mettre à jour'); await wait(2500); await B.see('Watchlist'); a
 step('mise à jour : message, bascule, nouveautés, identité conservée');
 
 // Avis en trois niveaux, puis recos par goût à partir de trois titres aimés.
-await A.tapText('Recos', 'nav button'); await A.tapText('Reco app', '.kinds button'); await A.see('Encore 3 titres aimés');
+await A.tapText('Recos', 'nav button'); await A.tapText('Pour toi', '.kinds button'); await A.see('Encore 3 titres aimés');
 await A.tapText("J'ai adoré", '.to-rate button'); await A.see('Encore 2 titres aimés'); await A.see('Marque des titres vus');
 await A.tapText('Explorer', 'nav button'); await A.waitForSelector('.grid .tile .open'); for (const f of ['Film 8', 'Film 9']) { await A.tapText(`Vu : ${f}`, '.grid button'); await wait(150); }
 await A.tapText('Recos', 'nav button'); await A.screenshot({ path: '/tmp/s/avis.png' }); await A.tapText("J'ai aimé", '.to-rate button'); await A.tapText("J'ai aimé", '.to-rate button'); await A.see('Parce que tu as');

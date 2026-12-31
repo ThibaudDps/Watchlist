@@ -1,0 +1,24 @@
+# Suivi
+
+## État
+v0.13.0 en ligne. Explorer, Match, Recos, Biblio, fiche complète, recherche par titre ou personne.
+
+## Décisions
+- Pas de compte : un prénom et un lien d'invitation, qui vaut mot de passe. Pas de notifications.
+- Explorer s'ouvre sur toutes les plateformes. Filtres : trier, genre, plateforme, année.
+- Match : une session permanente par duo, sans fin. Les « oui » des anciennes sessions sont repris.
+- Avis en trois niveaux : pas pour moi, aimé, adoré. Les anciennes étoiles restent enregistrées.
+- Recos : Pour toi (selon les goûts, dès 3 titres aimés), Reçues, Envoyées. Une reco non lue ouvre directement Reçues.
+- Supprimer une reco la masque, rien n'est effacé.
+
+## Contraintes
+- TMDB ne donne pas la date d'arrivée sur une plateforme : « Nouveautés » = sorti récemment et déjà en streaming.
+- Sur iPhone, l'icône installée ne change pas toute seule.
+
+## Pistes abandonnées
+- Appui long sur les cartes, notes de la presse, sessions de match limitées dans le temps.
+- Recommander en un seul écran avec envoi par message (essayé en 0.10.0) : l'appli ne sait pas si le message est parti.
+- Mot pour le groupe et date de visionnage sur la fiche.
+
+## Prochaine étape
+Vérifier le rendu avec de vraies affiches et sur un vrai iPhone, puis juger la qualité des recos « Pour toi ».

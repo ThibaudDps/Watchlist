@@ -24,10 +24,10 @@ await p.evaluate(() => document.querySelector('.acts button').click()); await p.
 if ((await at()) !== y0) throw new Error("l'avis a bougé"); await p.evaluate(() => document.querySelector('.mine .head').click()); await wait(200); if (await p.$('.mine .rate') || !(await p.$('.head .verdict')) || (await at()) !== y0) throw new Error('avis replié'); await shot('6-replie'); await p.evaluate(() => { document.querySelector('.title').scrollTop = 780; }); await wait(200); await shot('6-fiche-bas');
 await p.tapText('Recommander'); await p.tapText('Jade', '.pick button'); await wait(200); await shot('7-reco'); await p.tapText('Envoyer'); await p.see('Envoyé'); await p.tapText('Terminé');
 await p.goBack(); await p.goBack(); await wait(200);
-await p.tapText('Recos', 'nav button'); await wait(300); await shot('8-recos');
-await p.tapText('Reco app', '.kinds button'); await p.see('Parce que tu as'); await wait(200); await shot('19-reco-app'); await overflow('reco app');
+await p.tapText('Recos', 'nav button'); await wait(300); if (!(await p.$eval('.kinds [aria-pressed=true]', (e) => /^Reçues\s*1$/.test(e.textContent)))) throw new Error('reco non lue pas mise en avant'); await shot('8-recos');
+await p.tapText('Pour toi', '.kinds button'); await p.see('Parce que tu as'); await wait(200); await shot('19-reco-app'); await overflow('reco app');
 { const seen = await p.$$eval('.reco h3', (l) => l.map((h) => h.textContent)); if (seen.includes('Inception') || seen.includes('Intouchables')) throw new Error('titre déjà vu recommandé'); }
-await p.tapText('Pour toi', '.kinds button'); await wait(150);
+await p.tapText('Reçues', '.kinds button'); await wait(150);
 const n = (await p.$$('.reco')).length; await p.tapText('Supprimer la reco', '.drop'); await wait(200); if ((await p.$$('.reco')).length !== n - 1 || (await p.$('.film'))) throw new Error('reco non supprimée'); await p.tapText('Annuler', '.toast button'); await wait(200); if ((await p.$$('.reco')).length !== n) throw new Error('reco non rétablie'); await overflow('recos');
 await p.tapText('Biblio', 'nav button'); await wait(300); await order('Trier,Genre,Plateforme,Année,De qui,Type'); await shot('9-biblio'); await overflow('biblio'); if (!(await p.$('[aria-label^="Get Out"]'))) throw new Error('marquage rapide perdu');
 await p.tapText('À voir', '.kinds button'); await p.tapText('Plateforme'); await p.tapText('Prime Video', '.panel button'); await wait(400); if ((await p.$$('main .tile')).length !== 1) throw new Error('filtre plateforme');

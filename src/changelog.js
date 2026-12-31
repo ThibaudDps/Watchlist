@@ -1,6 +1,7 @@
 // À chaque mise en ligne : ajouter une version en haut, avec des lignes courtes et sans jargon.
 // La modale de mise à jour affiche toutes les lignes ajoutées depuis la version installée.
 export const CHANGELOG = [
+  { v: '0.13.0', items: ['Recos : onglets Pour toi, Reçues et Envoyées'] },
   { v: '0.12.0', items: ['Fiche : « Mon avis » s\'ouvre sur place, sous Vu et À voir', 'Fiche plus courte : plus de mot ni de date à remplir'] },
   { v: '0.11.0', items: ['Avis plus simples : Pas pour moi, J\'ai aimé, J\'ai adoré', 'Reco app : des idées selon ce que tu as aimé', 'Fiche : rangée « Dans le même goût »', 'Tes anciennes étoiles sont conservées'] },
   { v: '0.10.1', items: ['Toucher un genre sur une fiche mène directement à la liste'] },
