@@ -95,7 +95,7 @@ await B.setOfflineMode(true); s.close(); s.closeAllConnections();
 await B.reload(); await B.see('Hors ligne'); await B.tapText('Biblio', 'nav button'); await B.tapText('À voir', '.kinds button'); await B.tapText('Film 0', '.open'); await B.see('Synopsis 0'); await B.tapText('Vu', '.acts button'); await wait(300);
 step('hors ligne : ouverture, bibliothèque, fiche déjà vue, modification');
 const s2 = await serve(dir, PORT); await B.setOfflineMode(false); 
-await A.tapText('Biblio', 'nav button'); await A.tapText('De qui'); await A.tapText('Bea', '.panel button');
+await A.tapText('Biblio', 'nav button'); await A.tapText('Vu', '.kinds button'); await A.tapText('De qui'); await A.tapText('Bea', '.panel button');
 await A.waitForFunction(() => /Vu\s*1/.test(document.querySelector('main').innerText), { timeout: 20000 }).catch(async (e) => { console.log(await A.$eval("main", (m) => m.innerText), await B.evaluate(() => document.body.innerText.slice(0, 200))); throw e; }); step('retour du réseau : la modification arrive chez l’autre');
 
 dir.v = '/tmp/wl-2'; await B.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));

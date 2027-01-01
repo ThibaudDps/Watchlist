@@ -1,10 +1,11 @@
 # Suivi
 
 ## État
-v0.14.1 en ligne. Explorer, Match, Recos, Biblio, fiche complète, recherche par titre ou personne.
+v0.14.2 en ligne. Explorer, Match, Recos, Biblio, fiche complète, recherche par titre ou personne.
 
 ## Décisions
 - Pas de compte : un prénom et un lien d'invitation, qui vaut mot de passe. Pas de notifications.
+- Biblio : À voir, En cours, Vu ; elle s'ouvre sur À voir.
 - Recherche : un champ « On regarde quoi ? » en haut d'Explorer, plus de loupe dans l'en-tête. Logo à côté du nom sur tous les onglets, contour jaune permanent sur la recherche.
 - Explorer s'ouvre sur toutes les plateformes. Filtres : trier, genre, plateforme, année.
 - Match : une session permanente par duo, sans fin. Les « oui » des anciennes sessions sont repris.

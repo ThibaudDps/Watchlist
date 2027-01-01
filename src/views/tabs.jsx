@@ -231,7 +231,7 @@ export function Recos() {
 /* ---------- Bibliothèque ---------- */
 const KINDS = [['', 'Tout'], ['m', 'Films'], ['t', 'Séries']];
 const ORDERS = [['date', 'Récents'], ['note', 'Préférés'], ['titre', 'Titre']];
-const f = signal({ s: 'seen', m: null, k: '', g: 'Tous', y: 0, p: 'all', sort: 'date' });
+const f = signal({ s: 'todo', m: null, k: '', g: 'Tous', y: 0, p: 'all', sort: 'date' });
 const setF = (p) => { f.value = { ...f.value, ...p }; };
 const owner = () => (f.value.m && who(f.value.m).name !== '?' ? f.value.m : meId.value);
 
@@ -257,7 +257,7 @@ export function Library() {
   return (
     <main>
       <h1>Biblio</h1>
-      <Tabs items={[['seen', 'Vu', n('seen')], ['doing', 'En cours', n('doing')], ['todo', 'À voir', n('todo')]]} value={v.s} onChange={(s) => setF({ s })} />
+      <Tabs items={[['todo', 'À voir', n('todo')], ['doing', 'En cours', n('doing')], ['seen', 'Vu', n('seen')]]} value={v.s} onChange={(s) => setF({ s })} />
       <section><Filters scope="biblio" chips={chips} />
         {names && err ? <Oops err={err} retry={retry} /> : names && !on && base.length ? <div class="grid"><span class="tile wait" /><span class="tile wait" /><span class="tile wait" /></div>
           : list.length ? <div class="grid">{list.map((e) => <Tile key={e.t.k} t={e.t} onClick={() => show(e.t)} />)}</div>
