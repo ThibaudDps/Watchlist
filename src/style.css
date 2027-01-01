@@ -14,7 +14,7 @@ button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulati
 /* Structure */
 .app{max-width:760px;margin:auto;padding-bottom:calc(88px + var(--safe-b))}
 .top{display:flex;align-items:center;gap:4px;padding:calc(12px + var(--safe-t)) var(--pad) 4px}.top .brand{font-size:16px;font-weight:800;margin-right:8px}.top .soft,.top .off{font-size:13px}.top .off{color:var(--hot)}
-.top button{min-width:44px;min-height:44px;display:grid;place-items:center}.top .find{margin-left:auto}.top button:last-child{margin-right:-6px}
+.top button{min-width:44px;min-height:44px;display:grid;place-items:center}.top button:last-child{margin:0 -6px 0 auto}.top .mark{width:26px;margin-right:4px}
 main{padding:12px var(--pad) 32px;display:grid;gap:32px;grid-template-columns:minmax(0,1fr)}
 section{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
 nav{position:fixed;z-index:2;inset:auto 0 0;display:flex;justify-content:center;background:var(--bg);border-top:1px solid var(--line);padding:4px 8px calc(4px + var(--safe-b))}
@@ -22,7 +22,7 @@ nav button{position:relative;flex:1;max-width:160px;min-height:52px;display:grid
 nav i{position:absolute;top:4px;left:calc(50% + 7px);min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--hot);color:var(--hot-ink);font:700 11px/16px 'Urbanist Variable',sans-serif;text-align:center}
 .layer{position:fixed;inset:0;z-index:5;background:var(--bg);animation:in .16s ease-out}@keyframes in{from{opacity:0;transform:translateY(8px)}}
 .screen{height:100%;max-width:760px;margin:auto;overflow-y:auto;overscroll-behavior:contain;padding:0 var(--pad) calc(32px + var(--safe-b));display:grid;align-content:start;gap:28px;grid-template-columns:minmax(0,1fr)}
-.bar{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(8px + var(--safe-t)) 0 8px;background:var(--bg);font-weight:600}.bar .search{flex:1}
+.bar{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(8px + var(--safe-t)) 0 8px;background:var(--bg);font-weight:600}
 .layer.sheeted{background:none;animation:none}.low{height:100%;display:grid;align-items:end;background:#0a0a0fb8}
 .panel{background:var(--up);border-radius:var(--r-l) var(--r-l) 0 0;padding:24px var(--pad) calc(28px + var(--safe-b));display:grid;gap:18px;max-height:80vh;overflow-y:auto;width:100%;max-width:760px;margin:auto auto 0;animation:in .18s ease-out}
 .empty{display:grid;gap:16px;justify-items:center;text-align:center;padding:40px 12px;color:var(--soft)}.empty h2{color:var(--ink)}
@@ -42,7 +42,7 @@ nav i{position:absolute;top:4px;left:calc(50% + 7px);min-width:16px;height:16px;
 .field{display:grid;gap:8px;font-size:14px;font-weight:600}.field small{font-weight:500;color:var(--soft)}
 .field input,.field textarea,.search{width:100%;min-height:var(--h);border-radius:var(--r);border:0;background:var(--up);padding:10px 14px;font-weight:500}.field textarea{resize:vertical}::placeholder{color:var(--soft);opacity:1}
 .field.line{grid-template-columns:auto 1fr;align-items:center;gap:14px}
-.search{display:flex;align-items:center;gap:10px}.search input{flex:1;background:none;border:0;outline:0;padding:0}.search:focus-within{outline:1px solid var(--hot)}
+.search{display:flex;align-items:center;padding:0}.search label{flex:1;min-width:0;min-height:var(--h);display:flex;align-items:center;gap:10px;padding-left:14px;color:var(--soft)}.search input{flex:1;min-width:0;align-self:stretch;background:none;border:0;outline:0;padding:0;color:var(--ink);appearance:none}.search input::-webkit-search-cancel-button{display:none}.search button{width:44px;min-height:44px;display:grid;place-items:center;color:var(--soft)}.search:focus-within{outline:1px solid var(--hot)}
 
 /* Affiches */
 .cover{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:var(--r);background:var(--up);user-select:none;-webkit-user-drag:none}

@@ -125,9 +125,9 @@ const land = (d, j) => {
   stack.value = (from?.stack ?? stack.value).slice(0, d);
 };
 export function open(view) { stack.value = [...stack.value, view]; push(); }
-/** Va sur un onglet en gardant l'écran courant derrière. undo : remet les filtres d'avant au retour. */
-export function jump(to, label, undo) {
-  trail.value = [...trail.value, { tab: tab.value, stack: stack.value, label, undo }];
+/** Va sur un onglet en gardant l'écran courant derrière. undo : remet les filtres d'avant au retour. search : on entre dans la recherche. */
+export function jump(to, label, undo, search = false) {
+  trail.value = [...trail.value, { tab: tab.value, stack: stack.value, label, undo, search }];
   tab.value = to; stack.value = []; push(); scrollTo(0, 0);
 }
 export function back() {

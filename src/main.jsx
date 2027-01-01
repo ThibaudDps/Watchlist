@@ -4,14 +4,14 @@ import '@fontsource-variable/urbanist/index.css';
 import './style.css';
 import { DEMO, start, gid, group, me, error, online, toast, tab, stack, open, unread, newMatches, leave, goTab } from './lib/store.js';
 import { news, watchUpdates, applyUpdate } from './lib/update.js';
-import { Icon, Avatar, Mark, Solid } from './ui.jsx';
-import { Explore, SearchView, PersonView, FilterView, Recos, Library } from './views/tabs.jsx';
+import { Avatar, Mark, Solid } from './ui.jsx';
+import { Explore, PersonView, FilterView, Recos, Library } from './views/tabs.jsx';
 import { Match, DuoView } from './views/night.jsx';
 import { TitleView, RecoView } from './views/title.jsx';
 import { Welcome, WhoAreYou, MeView } from './views/group.jsx';
 
 const TABS = [['explorer', 'Explorer', Explore], ['match', 'Match', Match], ['recos', 'Recos', Recos], ['biblio', 'Biblio', Library]];
-const VIEWS = { title: TitleView, reco: RecoView, duo: DuoView, me: MeView, search: SearchView, person: PersonView, filter: FilterView };
+const VIEWS = { title: TitleView, reco: RecoView, duo: DuoView, me: MeView, person: PersonView, filter: FilterView };
 
 function App() {
   const top = stack.value.length;
@@ -23,8 +23,7 @@ function App() {
   return (
     <>
       <div class="app" inert={top > 0}>
-        <div class="top"><span class="brand">Watchlist</span>{DEMO && <span class="soft">Démo</span>}{!online.value && <span class="off">Hors ligne</span>}{error.value === 'sync' && <span class="off">Synchro refusée</span>}
-          <button class="find" onClick={() => open({ v: 'search' })} aria-label="Chercher"><Icon n="chercher" /></button>
+        <div class="top">{tab.value === 'explorer' && <Mark />}<span class="brand">Watchlist</span>{DEMO && <span class="soft">Démo</span>}{!online.value && <span class="off">Hors ligne</span>}{error.value === 'sync' && <span class="off">Synchro refusée</span>}
           <button onClick={() => open({ v: 'me' })} aria-label="Groupe et profil"><Avatar m={me.value} s={30} /></button></div>
         <Tab key={tab.value} />
         <nav>{TABS.map(([id, n]) => { const c = { recos: unread.value, match: newMatches.value }[id]; return <button key={id} aria-current={tab.value === id ? 'page' : undefined} onClick={() => goTab(id)}><Solid n={id} />{n}{c > 0 && <i>{c}</i>}</button>; })}</nav>

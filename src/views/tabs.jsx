@@ -8,20 +8,31 @@ import { Face, Portrait, Icon, Tile, Slide, Avatar, Cover, RateInput, Verdict, E
 
 const show = (t) => open({ v: 'title', t });
 
-/* ---------- Recherche ---------- */
-export function SearchView() {
-  const [q, setQ] = useState(''), [term, setTerm] = useState(''), box = useRef();
-  useEffect(() => { box.current?.focus(); }, []);
+/* ---------- Recherche : le champ en haut d'Explorer ---------- */
+const query = signal('');
+const searching = () => Boolean(trail.value.at(-1)?.search);
+function SearchField() {
+  const box = useRef(), on = searching();
+  // Première lettre : les résultats remplacent la page, le retour d'Android la ramène. Champ vidé : pareil.
+  const type = (q) => { query.value = q; if (q && !on) jump('explorer', null, () => {}, true); else if (!q && on) back(); };
+  return (
+    <form class="search" role="search" onSubmit={(e) => { e.preventDefault(); box.current.blur(); }}>
+      <label><Icon n="chercher" s={20} /><input ref={box} id="recherche" type="search" enterkeyhint="search" autocomplete="off" placeholder="On regarde quoi ?" aria-label="Chercher un titre, un acteur ou un réalisateur" value={on ? query.value : ''} onInput={(e) => type(e.target.value)} /></label>
+      {on && <button type="button" aria-label="Effacer la recherche" onClick={() => type('')}><Icon n="croix" s={18} /></button>}
+    </form>
+  );
+}
+function Results() {
+  const q = query.value, [term, setTerm] = useState(q.trim());
   useEffect(() => { const id = setTimeout(() => setTerm(q.trim()), 300); return () => clearTimeout(id); }, [q]);
   const [list, err, retry] = useLoad(() => (term.length > 1 ? cat.search(term) : Promise.resolve(null)), [term]);
-  return (
-    <div class="screen">
-      <header class="bar"><button class="round" onClick={back} aria-label="Retour"><Icon n="dos" /></button><label class="search"><Icon n="chercher" s={20} /><input ref={box} id="recherche" type="search" enterkeyhint="search" placeholder="Titre, acteur, réalisateur" aria-label="Chercher" value={q} onInput={(e) => setQ(e.target.value)} /></label></header>
-      {err ? <Oops err={err} retry={retry} /> : list && !list.titles.length && !list.people.length ? <Empty title="Aucun résultat" /> : list && <>
-        {list.people.length > 0 && <ul class="cast people-row">{list.people.map((p) => <li key={p.i}><Face p={p}><span>{jobName(p.job)}</span></Face></li>)}</ul>}
-        {list.titles.length > 0 && <div class="grid">{list.titles.map((t) => <Tile key={t.k} t={t} onClick={() => show(t)} />)}</div>}</>}
-    </div>
-  );
+  if (err) return <Oops err={err} retry={retry} />;
+  if (!list) return null;
+  if (!list.titles.length && !list.people.length) return <Empty title="Aucun résultat" />;
+  return <>
+    {list.people.length > 0 && <ul class="cast people-row">{list.people.map((p) => <li key={p.i}><Face p={p}><span>{jobName(p.job)}</span></Face></li>)}</ul>}
+    {list.titles.length > 0 && <div class="grid">{list.titles.map((t) => <Tile key={t.k} t={t} onClick={() => show(t)} />)}</div>}
+  </>;
 }
 const jobName = (j) => ({ Acting: 'À l’écran', Directing: 'Réalisation', Writing: 'Scénario' }[j] ?? '');
 
@@ -146,9 +157,10 @@ export function Explore() {
   const v = x.value, to = (type) => setX({ type, g: genresFor(type === 'm').some((g) => g.n === v.g) ? v.g : 'Tous' });
   return (
     <main>
-      {from ? <h1><button class="from-title" onClick={back} aria-label={`Retour à ${from.label}`}><Icon n="dos" /><span>{from.label}</span></button></h1> : <h1>On regarde quoi ?</h1>}
-      <Tabs items={[['m', 'Films'], ['t', 'Séries'], ['c', 'Au cinéma']]} value={v.type} onChange={to} />
-      {v.type === 'c' ? <Cinema /> : <Streaming />}
+      {from && !from.search ? <h1><button class="from-title" onClick={back} aria-label={`Retour à ${from.label}`}><Icon n="dos" /><span>{from.label}</span></button></h1> : <div><h1 class="sr">On regarde quoi ?</h1><SearchField /></div>}
+      {from?.search ? <Results /> : <>
+        <Tabs items={[['m', 'Films'], ['t', 'Séries'], ['c', 'Au cinéma']]} value={v.type} onChange={to} />
+        {v.type === 'c' ? <Cinema /> : <Streaming />}</>}
     </main>
   );
 }
