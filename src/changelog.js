@@ -1,6 +1,7 @@
 // À chaque mise en ligne : ajouter une version en haut, avec des lignes courtes et sans jargon.
 // La modale de mise à jour affiche toutes les lignes ajoutées depuis la version installée.
 export const CHANGELOG = [
+  { v: '0.14.1', items: ['Le logo est à côté du nom sur tous les onglets', 'Explorer : contour jaune sur la recherche'] },
   { v: '0.14.0', items: ['Explorer : la recherche est directement en haut de la page'] },
   { v: '0.13.1', items: ['Plateformes ajoutées : HBO Max, Paramount+, TF1+, Ciné+ OCS, Shadowz et d\'autres', 'Coche les tiennes dans Mes abos'] },
   { v: '0.13.0', items: ['Recos : onglets Pour toi, Reçues et Envoyées'] },

@@ -23,7 +23,7 @@ function App() {
   return (
     <>
       <div class="app" inert={top > 0}>
-        <div class="top">{tab.value === 'explorer' && <Mark />}<span class="brand">Watchlist</span>{DEMO && <span class="soft">Démo</span>}{!online.value && <span class="off">Hors ligne</span>}{error.value === 'sync' && <span class="off">Synchro refusée</span>}
+        <div class="top"><Mark /><span class="brand">Watchlist</span>{DEMO && <span class="soft">Démo</span>}{!online.value && <span class="off">Hors ligne</span>}{error.value === 'sync' && <span class="off">Synchro refusée</span>}
           <button onClick={() => open({ v: 'me' })} aria-label="Groupe et profil"><Avatar m={me.value} s={30} /></button></div>
         <Tab key={tab.value} />
         <nav>{TABS.map(([id, n]) => { const c = { recos: unread.value, match: newMatches.value }[id]; return <button key={id} aria-current={tab.value === id ? 'page' : undefined} onClick={() => goTab(id)}><Solid n={id} />{n}{c > 0 && <i>{c}</i>}</button>; })}</nav>
