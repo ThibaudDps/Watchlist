@@ -2,6 +2,8 @@ import { cleanName } from '../lib/providers.js';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { DEMO, cat, group, gid, me, members, addMe, saveMe, saveGroup, createGroup, join, leave, back, say } from '../lib/store.js';
 import { AVATARS } from '../avatars.jsx';
+import { guestOf, namesake } from '../lib/links.js';
+import { OtherApps } from './apps.jsx';
 import { SERIES } from '../avatars-serie.js';
 import { Icon, Avatar, Logo, useLoad, Mark } from '../ui.jsx';
 
@@ -39,7 +41,14 @@ export function Welcome() {
 }
 export function WhoAreYou() {
   const [name, setName] = useState('');
+  // Arrivée depuis une autre appli : prénom et couleur déjà connus, à confirmer.
+  const [guest, setGuest] = useState(() => { const g = guestOf(location.hash); return g && { ...g, same: namesake(g.name, members.value) }; });
   const pickMe = (id) => import('../lib/store.js').then((s) => { s.meId.value = id; });
+  if (guest) return (
+    <div class="screen welcome"><Mark /><h1>{guest.same ? "C'est toi ?" : `${group.value.name} est ici aussi`}</h1><p class="lead">{guest.same ? group.value.name : 'Vos films et séries, ensemble'}</p>
+      <p class="guest"><Avatar m={guest.same ?? guest} s={48} /><b>{guest.same?.name ?? guest.name}</b></p>
+      <button class="big" onClick={() => { if (guest.same) pickMe(guest.same.id); else addMe(guest.name, guest); }}>Entrer</button><button class="link" onClick={() => setGuest(null)}>Ce n'est pas moi</button></div>
+  );
   return (
     <div class="screen welcome"><h1>Qui es-tu ?</h1><p class="lead">{group.value.name}</p>
       {members.value.length > 0 && <ul class="pick">{members.value.map((m) => <li key={m.id}><button onClick={() => pickMe(m.id)}><Avatar m={m} s={36} /><b>{m.name}</b></button></li>)}</ul>}
@@ -78,6 +87,7 @@ export function MeView() {
         </div>}
         <label class="field">Prénom<input id="mon-prenom" value={name} maxLength={20} onInput={(e) => setName(e.target.value)} onBlur={() => name.trim() && name !== m.name && saveMe({ name: name.trim() })} /></label>
       </section>
+      <OtherApps />
       <section class="abos"><h2><button aria-expanded={abos} onClick={() => setAbos(!abos)}>Mes abos{!abos && <span class="have" role="img" aria-label={mine.map((p) => p.n).join(', ') || 'Aucun'}>{mine.slice(0, 5).map((p) => <Logo key={p.n} p={p} />)}{mine.length > 5 && <small>+{mine.length - 5}</small>}</span>}<Icon n="bas" /></button></h2>
         {abos && <p class="chips">{[...(plats ?? []), ...mine.filter((x) => !plats?.some((p) => same(x, p)))].map((p) => <button key={p.n} class="chip" aria-pressed={has(p)} onClick={() => saveMe({ plat: has(p) ? mine.filter((x) => !same(x, p)) : [...mine, p] })}><Logo p={p} />{cleanName(p.n)}</button>)}</p>}
         {abos && err && <p class="soft">Liste complète au retour du réseau</p>}</section>
