@@ -1,10 +1,10 @@
 # Suivi
 
 ## État
-v0.19.0 en ligne. Explorer, Match, Recos, Biblio, fiche complète, recherche par titre ou personne.
+v0.19.1 en ligne. Explorer, Match, Recos, Biblio, fiche complète, recherche par titre ou personne.
 
 ## Décisions
-- Trois applis reliées, jamais fusionnées (Thibaud, 2027-01-02, v0.19.0) : bloc « Mes autres applis » du profil, `src/views/apps.jsx` et `src/lib/links.js`, les mêmes dans les trois dépôts : reporter toute correction. Ouvrir (déjà dedans), Rejoindre (le groupe y est relié), Découvrir (sinon). Relier est volontaire (`links` du groupe), car tout le groupe voit alors le code. Le prénom, la couleur et le fond passent dans l'adresse, pas l'avatar, propre à chaque appli.
+- Trois applis reliées, jamais fusionnées (Thibaud, 2027-01-02, v0.19.0) : bloc « Mes autres applis » en bas du profil, juste avant les réglages (place voulue par Thibaud), `src/views/apps.jsx` et `src/lib/links.js`, les mêmes dans les trois dépôts : reporter toute correction. Ouvrir (déjà dedans), Rejoindre (le groupe y est relié), Découvrir (sinon). Relier est volontaire (`links` du groupe), car tout le groupe voit alors le code. Le prénom, la couleur et le fond passent dans l'adresse, pas l'avatar, propre à chaque appli.
 - iPhone : une appli installée ne peut ni savoir où la personne est déjà, ni ouvrir une autre appli installée. Après « Rejoindre », on y lit « Sur ton écran d'accueil ». À vérifier sur de vrais téléphones, Android compris.
 - Pas de compte : un prénom et un lien d'invitation, qui vaut mot de passe. Pas de notifications.
 - Biblio : À voir, En cours, Vu ; elle s'ouvre sur À voir.
