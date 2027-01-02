@@ -1,6 +1,7 @@
 // À chaque mise en ligne : ajouter une version en haut, avec des lignes courtes et sans jargon.
 // La modale de mise à jour affiche toutes les lignes ajoutées depuis la version installée.
 export const CHANGELOG = [
+  { v: '0.18.0', items: ['6 nouveaux avatars dans le style du logo', 'Ton initiale est en relief, comme la lettre du logo', 'Choisis un fond sombre ou en couleur'] },
   { v: '0.17.0', items: ['Recos : donne tes avis à la chaîne, en haut de « Pour toi »', 'Un titre noté laisse sa place au suivant, avec « Annuler » en cas d\'erreur'] },
   { v: '0.16.0', items: ['Change le nom du groupe dans ton compte : il change pour tout le monde'] },
   { v: '0.15.2', items: ['Le nom est aligné avec le logo'] },

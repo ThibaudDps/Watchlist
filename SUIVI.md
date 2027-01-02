@@ -1,7 +1,7 @@
 # Suivi
 
 ## État
-v0.17.0 en ligne. Explorer, Match, Recos, Biblio, fiche complète, recherche par titre ou personne.
+v0.18.0 en ligne. Explorer, Match, Recos, Biblio, fiche complète, recherche par titre ou personne.
 
 ## Décisions
 - Pas de compte : un prénom et un lien d'invitation, qui vaut mot de passe. Pas de notifications.
@@ -12,6 +12,7 @@ v0.17.0 en ligne. Explorer, Match, Recos, Biblio, fiche complète, recherche par
 - Avis en trois niveaux : pas pour moi, aimé, adoré. Les anciennes étoiles restent enregistrées.
 - Recos : Pour toi (selon les goûts, dès 3 titres aimés), Reçues, Envoyées. Une reco non lue ouvre directement Reçues.
 - Avis à donner : en haut de « Pour toi », repliables, 5 au plus, hauteur fixe ; un titre noté glisse et laisse la place au suivant, les recos en dessous ne sautent pas (`src/views/review.jsx`, même comportement que Readlist et Gamelist).
+- Avatars : 6 dans le style du logo et l'initiale en relief (`src/avatars-serie.js`), fond sombre ou en couleur (champ membre `fond`). Les 12 premiers (`src/avatars.jsx`) restent lisibles, proposés seulement à qui en porte un.
 - Nom du groupe : tout membre peut le changer, dans l'écran compte ; il change pour tous.
 - Supprimer une reco la masque, rien n'est effacé.
 

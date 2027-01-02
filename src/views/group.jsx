@@ -2,6 +2,7 @@ import { cleanName } from '../lib/providers.js';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { DEMO, cat, group, gid, me, members, addMe, saveMe, saveGroup, createGroup, join, leave, back, say } from '../lib/store.js';
 import { AVATARS } from '../avatars.jsx';
+import { SERIES } from '../avatars-serie.js';
 import { Icon, Avatar, Logo, useLoad, Mark } from '../ui.jsx';
 
 const link = () => `${location.origin}${location.pathname}#g=${gid.value}`;
@@ -64,6 +65,7 @@ export function MeView() {
   const mine = me.value.plat ?? [], same = (x, p) => cleanName(x.n) === cleanName(p.n), has = (p) => mine.some((x) => same(x, p));
   const ios = /iPhone|iPad/.test(navigator.userAgent), app = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const m = me.value;
+  const [old] = useState(() => (AVATARS[m.av] ? [[m.av, AVATARS[m.av]]] : [])); // un avatar de la première série reste proposé à qui le porte
   const [abos, setAbos] = useState(!mine.length); // déjà choisis : la liste reste repliée
   return (
     <div class="screen sheet"><header class="bar"><button class="round" onClick={back} aria-label="Fermer"><Icon n="croix" /></button></header>
@@ -71,7 +73,8 @@ export function MeView() {
         <button class="face" aria-expanded={faces} aria-label="Changer d'avatar" onClick={() => setFaces(!faces)}><Avatar m={m} s={88} /><small>{faces ? 'Terminé' : 'Changer'}</small></button>
         {faces && <div class="faces-pick">
           <div class="swatches" role="group" aria-label="Couleur">{[0, 1, 2, 3, 4, 5].map((c) => <button key={c} class={`c${c}`} aria-label={`Couleur ${c + 1}`} aria-pressed={m.color % 6 === c} onClick={() => saveMe({ color: c })} />)}</div>
-          <div class="ava" role="group" aria-label="Avatar">{[[null, ['Initiale']], ...Object.entries(AVATARS)].map(([id, [n]]) => <button key={n} aria-label={n} aria-pressed={(m.av ?? null) === id} onClick={() => saveMe({ av: id })}><Avatar m={{ ...m, av: id }} s={56} /></button>)}</div>
+          <div class={AVATARS[m.av] ? 'fond none' : 'fond'} role="group" aria-label="Fond">{[[null, 'Fond sombre'], ['c', 'Fond en couleur']].map(([f, n]) => <button key={n} class="chip" aria-pressed={(m.fond ?? null) === f} onClick={() => saveMe({ fond: f })}>{n}</button>)}</div>
+          <div class="ava" role="group" aria-label="Avatar">{[[null, ['Initiale']], ...Object.entries(SERIES), ...old].map(([id, [n]]) => <button key={n} aria-label={n} aria-pressed={(m.av ?? null) === id} onClick={() => saveMe({ av: id })}><Avatar m={{ ...m, av: id }} s={56} /></button>)}</div>
         </div>}
         <label class="field">Prénom<input id="mon-prenom" value={name} maxLength={20} onInput={(e) => setName(e.target.value)} onBlur={() => name.trim() && name !== m.name && saveMe({ name: name.trim() })} /></label>
       </section>

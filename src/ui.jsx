@@ -4,6 +4,7 @@ import { LOGO } from './logo.js';
 import { slide } from './motion.js';
 import { LEVELS, level } from './lib/taste.js';
 import { AVATARS } from './avatars.jsx';
+import { SERIES, letter } from './avatars-serie.js';
 import { availability, availabilityLabel, brandStyle } from './lib/providers.js';
 
 const PATHS = {
@@ -57,7 +58,15 @@ export const RateInput = ({ r, onRate }) => (
 /** L'avis de quelqu'un d'autre : « a adoré ». */
 export const Verdict = ({ r, mine }) => { const v = LEVELS[level(r) - 1]; return <span class="verdict"><Toggle n={v.icon} on s={15} />{mine ? v.me : v.other}</span>; };
 
-export const Avatar = ({ m, s = 36 }) => <span class={`avatar c${m.color % 6}`} style={`width:${s}px;height:${s}px;font-size:${s * 0.45}px`} aria-hidden="true">{AVATARS[m.av] ? <svg viewBox="0 0 48 48" width="100%" height="100%">{AVATARS[m.av][1]}</svg> : (m.name[0] ?? '?').toUpperCase()}</span>;
+/**
+ * Série dans le style du logo, ou initiale en relief : tracé dans la couleur du membre sur fond sombre, ou l'inverse (fond: 'c').
+ * Première série (AVATARS) : toujours sur fond en couleur, gardée pour qui en porte un.
+ */
+export const Avatar = ({ m, s = 36 }) => {
+  const old = AVATARS[m.av], d = SERIES[m.av]?.[1] ?? letter(m.name);
+  return <span class={`avatar c${m.color % 6}${old || m.fond === 'c' ? '' : ' drawn'}`} style={`width:${s}px;height:${s}px;font-size:${s * 0.45}px`} aria-hidden="true">{old ? <svg viewBox="0 0 48 48" width="100%" height="100%">{old[1]}</svg>
+    : d ? <svg viewBox="0 0 48 48" width="100%" height="100%" fill="currentColor"><path d={d} /></svg> : ([...m.name.trim()][0] ?? '?').toUpperCase()}</span>;
+};
 
 const hash = (s) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 /** Affiche TMDB, ou affiche typographique quand il n'y en a pas (ou hors ligne). */

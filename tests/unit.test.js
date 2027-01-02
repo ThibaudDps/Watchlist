@@ -101,3 +101,9 @@ test('abonnements : grandes plateformes françaises, offres regroupées, ni loca
   // Un abo enregistré sous l'ancien nom reste reconnu.
   for (const [a, b] of [['Max', 'HBO Max'], ['Disney Plus', 'Disney+'], ['Apple TV Plus', 'Apple TV'], ['Paramount Plus', 'Paramount+ Amazon Channel']]) assert.equal(availability({ incl: [{ id: 1, n: a }] }, [{ id: 2, n: b }]).kind, 'owned', a);
 });
+
+test('avatars : initiale sans accent, emoji laissé en texte, aucun identifiant ne remplace un ancien', async () => {
+  const { SERIES, letter } = await import('../src/avatars-serie.js');
+  assert.equal(letter('Élodie'), letter('emma')); assert.ok(letter(' Zoé')); assert.equal(letter('🎬'), undefined); assert.equal(letter(''), undefined);
+  assert.equal(Object.keys(SERIES).length, 6); assert.ok(Object.keys(SERIES).every((k) => k.startsWith('w-')));
+});
