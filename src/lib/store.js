@@ -63,6 +63,9 @@ effect(() => {
   if (codeOf(location.hash.slice(1)) !== gid.value) history.replaceState(history.state, '', `#g=${gid.value}`);
 });
 
+// Lien reçu alors que l'appli est déjà ouverte sur l'accueil : sans ça, seule l'adresse changerait.
+addEventListener('hashchange', () => { const c = codeOf(location.hash.slice(1)); if (!DEMO && c && c !== gid.value && !meId.value) location.reload(); });
+
 export async function createGroup({ name, tmdb }) {
   const g = rnd(22);
   await (await backend()).createGroup(g, { name, tmdb, members: {}, at: Date.now() });
@@ -80,10 +83,11 @@ export function leave() {
   api?.stop();
   batch(() => { gid.value = null; meId.value = null; group.value = null; error.value = null; libs.value = {}; recos.value = []; nights.value = []; stack.value = []; tab.value = 'explorer'; });
   save({}); history.replaceState(null, '', location.pathname); }
-export function addMe(name) {
+/** from : ce que la personne porte dans une autre appli. Sa couleur est gardée si personne ne l'a ici. */
+export function addMe(name, from) {
   const id = `u${rnd(8)}`, used = members.value.map((m) => m.color);
-  const color = [0, 1, 2, 3, 4, 5].find((c) => !used.includes(c)) ?? 0;
-  api.group({ members: { [id]: { name, color, plat: [], at: Date.now() } } });
+  const color = [from?.color, 0, 1, 2, 3, 4, 5].find((c) => c != null && !used.includes(c)) ?? 0;
+  api.group({ members: { [id]: { name, color, ...(from?.fond && { fond: from.fond }), plat: [], at: Date.now() } } });
   meId.value = id;
 }
 export const saveMe = (patch) => api.group({ members: { [meId.value]: patch } });
