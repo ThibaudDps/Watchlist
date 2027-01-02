@@ -16,7 +16,7 @@ button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulati
 /* Structure */
 .app{max-width:760px;margin:auto;padding-bottom:calc(88px + var(--safe-b))}
 .top{display:flex;align-items:center;gap:var(--s);padding:calc(var(--s) + var(--safe-t)) var(--pad) 0}.top .brand{font-size:18px}.top .soft,.top .off{font-size:13px}.top .off{color:var(--hot)}
-.top button{min-width:44px;min-height:44px;display:grid;place-items:center}.top button:last-child{margin:0 -6px 0 auto}.top .mark{width:26px}
+.top button{min-width:44px;min-height:44px;display:grid;place-items:center}.top button:last-child{margin:0 -6px 0 auto}.top .mark{width:30px}
 main{padding:var(--s) var(--pad) var(--l);display:grid;gap:var(--m);grid-template-columns:minmax(0,1fr)}
 main>section+section{margin-top:var(--m)}section{display:grid;gap:var(--m);grid-template-columns:minmax(0,1fr)}
 nav{position:fixed;z-index:2;inset:auto 0 0;display:flex;justify-content:center;background:var(--bg);border-top:1px solid var(--line);padding:4px 8px calc(4px + var(--safe-b))}

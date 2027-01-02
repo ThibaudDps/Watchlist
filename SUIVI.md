@@ -1,7 +1,7 @@
 # Suivi
 
 ## État
-v0.15.0 en ligne. Explorer, Match, Recos, Biblio, fiche complète, recherche par titre ou personne.
+v0.15.1 en ligne. Explorer, Match, Recos, Biblio, fiche complète, recherche par titre ou personne.
 
 ## Décisions
 - Pas de compte : un prénom et un lien d'invitation, qui vaut mot de passe. Pas de notifications.
@@ -14,6 +14,7 @@ v0.15.0 en ligne. Explorer, Match, Recos, Biblio, fiche complète, recherche par
 - Supprimer une reco la masque, rien n'est effacé.
 
 - Style choisi par Thibaud (0.15.0) : police Archivo, titres larges, resserrés au-delà de 20 caractères sur la fiche ; trois écarts seulement, 8 / 16 / 32 ; un geste par icône ; l'affiche touchée devient la fiche. Essayées et écartées : Poppins, Sofia Sans Condensed, Urbanist.
+- Logo choisi par Thibaud (2027-01-02), en série : télé W (Watchlist), livre R (Readlist), joystick G (Gamelist). Une seule couleur, celle de l'appli, sur #131318 ; lettre en négatif, Archivo italique 800, largeur 112 ; toujours quelque chose qui dépasse en haut. Écartés : popcorn, manette, Game Boy, cartouche.
 
 ## Contraintes
 - Transitions entre écrans (`src/motion.js`) : View Transitions. Sans elles, ou avec « moins d'animations », simple apparition. Un appui pendant le passage (un tiers de seconde) est ignoré.
