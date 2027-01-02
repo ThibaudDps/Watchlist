@@ -160,7 +160,7 @@ export function Explore() {
       {from && !from.search ? <h1><button class="from-title" onClick={back} aria-label={`Retour à ${from.label}`}><Icon n="dos" /><span>{from.label}</span></button></h1> : <div><h1 class="sr">On regarde quoi ?</h1><SearchField /></div>}
       {from?.search ? <Results /> : <>
         <Tabs items={[['m', 'Films'], ['t', 'Séries'], ['c', 'Au cinéma']]} value={v.type} onChange={to} />
-        {v.type === 'c' ? <Cinema /> : <Streaming />}</>}
+        {v.type === 'c' ? <Cinema /> : <Streaming key={v.type} />}</>}
     </main>
   );
 }
@@ -222,7 +222,7 @@ export function Recos() {
     <main>
       <h1>Recos</h1>
       <Tabs items={[['app', 'Pour toi'], ['in', 'Reçues', unread.value || null, true], ['out', 'Envoyées']]} value={side} onChange={(k) => { last.value = k; setSide(k); }} />
-      {side === 'app' ? <TasteRecos /> : list.length ? <ul class="recos">{list.map((r) => <Reco key={r.id} r={r} />)}</ul>
+      {side === 'app' ? <TasteRecos /> : list.length ? <ul class="recos" key={side}>{list.map((r) => <Reco key={r.id} r={r} />)}</ul>
         : <Empty title={side === 'in' ? 'Aucune reco reçue' : 'Rien envoyé'}></Empty>}
     </main>
   );
@@ -258,7 +258,7 @@ export function Library() {
     <main>
       <h1>Biblio</h1>
       <Tabs items={[['todo', 'À voir', n('todo')], ['doing', 'En cours', n('doing')], ['seen', 'Vu', n('seen')]]} value={v.s} onChange={(s) => setF({ s })} />
-      <section><Filters scope="biblio" chips={chips} />
+      <section key={v.s}><Filters scope="biblio" chips={chips} />
         {names && err ? <Oops err={err} retry={retry} /> : names && !on && base.length ? <div class="grid"><span class="tile wait" /><span class="tile wait" /><span class="tile wait" /></div>
           : list.length ? <div class="grid">{list.map((e) => <Tile key={e.t.k} t={e.t} onClick={() => show(e.t)} />)}</div>
             : <Empty title={all.some((e) => e.s === v.s) ? 'Aucun résultat' : 'Rien ici'} />}</section>

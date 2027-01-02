@@ -2,6 +2,7 @@ import { signal, computed, effect, batch } from '@preact/signals';
 import { firebaseConfig } from '../config.js';
 import { duoId, duoOf, matches } from './night.js';
 import * as real from './catalog.js';
+import { enter, leave as quit, slide } from '../motion.js';
 
 export const DEMO = import.meta.env.MODE === 'demo' || (!firebaseConfig.projectId && !import.meta.env.VITE_EMULATOR);
 export const cat = DEMO ? (await import('./demo-catalog.js')) : real;
@@ -119,26 +120,34 @@ export const stack = signal([]);
 /** Sauts vers un onglet depuis un écran : de quoi revenir exactement où on était. */
 export const trail = signal([]);
 const push = () => { try { history.pushState({ d: stack.value.length, j: trail.value.length, i: (history.state?.i ?? 0) + 1 }, ''); } catch { /* cadre restreint */ } };
-const land = (d, j) => {
+const kindOf = (v) => ({ title: 'film', filter: 'sheet' })[v?.v] ?? 'push';
+/** plain : le navigateur anime déjà le retour (geste d'iPhone), ou rien ne s'ouvre ni ne se ferme. */
+const land = (d, j, plain) => {
+  const now = stack.value.length, then = Math.min(d, (trail.value[j]?.stack ?? stack.value).length), go = () => settle(d, j);
+  if (plain || then === now) go(); else if (then > now) enter('push', go, true); else quit(kindOf(stack.value.at(-1)), go);
+};
+const settle = (d, j) => {
   const from = trail.value[j];
   if (from) { trail.value = trail.value.slice(0, j); from.undo(); tab.value = from.tab; }
   stack.value = (from?.stack ?? stack.value).slice(0, d);
 };
-export function open(view) { stack.value = [...stack.value, view]; push(); }
+export const open = (view) => enter(kindOf(view), () => { stack.value = [...stack.value, view]; push(); });
 /** Va sur un onglet en gardant l'écran courant derrière. undo : remet les filtres d'avant au retour. search : on entre dans la recherche. */
 export function jump(to, label, undo, search = false) {
   trail.value = [...trail.value, { tab: tab.value, stack: stack.value, label, undo, search }];
-  tab.value = to; stack.value = []; push(); scrollTo(0, 0);
+  quit('push', () => { tab.value = to; stack.value = []; push(); scrollTo(0, 0); });
 }
 export function back() {
   if (history.state?.d || (history.state?.j && trail.value.length)) history.back();
-  else if (stack.value.length) stack.value = stack.value.slice(0, -1);
+  else if (stack.value.length) land(stack.value.length - 1, trail.value.length);
   else if (trail.value.length) land(trail.value.at(-1).stack.length, trail.value.length - 1);
 }
 /** Barre du bas : on repart de zéro, sans laisser d'étapes à remonter derrière. */
+const ORDER = ['explorer', 'match', 'recos', 'biblio'];
 export function goTab(id) {
+  slide('dir', ORDER.indexOf(tab.value), ORDER.indexOf(id));
   tab.value = id; scrollTo(0, 0);
   if (trail.value.length) { trail.value = []; if (history.state?.i) history.go(-history.state.i); }
 }
-addEventListener('popstate', (e) => land(e.state?.d ?? 0, e.state?.j ?? 0));
+addEventListener('popstate', (e) => land(e.state?.d ?? 0, e.state?.j ?? 0, e.hasUAVisualTransition));
 export function replaceTop(view) { stack.value = [...stack.value.slice(0, -1), view]; }

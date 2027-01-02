@@ -29,7 +29,7 @@ export default defineConfig(({ mode }) => (mode === 'demo' ? {
     manifest: false, injectRegister: false, registerType: 'prompt',
     workbox: {
       globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],
-      globIgnores: ['**/*cyrillic*', '**/*latin-ext*'],
+      globIgnores: ['**/*cyrillic*', '**/*latin-ext*', '**/*vietnamese*'],
       runtimeCaching: [{
         urlPattern: /^https:\/\/image\.tmdb\.org\//, handler: 'CacheFirst',
         options: { cacheName: 'affiches', expiration: { maxEntries: 600, maxAgeSeconds: 60 * 86400, purgeOnQuotaError: true }, cacheableResponse: { statuses: [0, 200] } },

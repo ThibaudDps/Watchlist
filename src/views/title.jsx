@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { cat, me, myLib, libs, others, members, setEntry, sendReco, open, back, replaceTop, who } from '../lib/store.js';
 import { availability, brandStyle, openUrl } from '../lib/providers.js';
 import { exploreGenre } from './tabs.jsx';
+import { opening } from '../motion.js';
 import { norm, sameRole } from '../lib/voices.js';
 import { Icon, Toggle, Face, Cover, Tile, Logo, Public, RateInput, Verdict, mark, Avatar, useLoad, today } from '../ui.jsx';
 
@@ -126,9 +127,12 @@ function Watch({ d }) {
   );
 }
 function Art({ d, t, err }) {
-  if (!d && !err) return <div class="art" />;
-  const src = d?.art ?? d?.p ?? t.p;
-  return <div class="art"><Cover t={{ ...t, p: src }} w={780} eager /></div>;
+  // D'abord l'image de l'affiche touchée, déjà là ; la grande se pose dessus une fois chargée.
+  const [first] = useState(opening), [ready, setReady] = useState(false), ok = d || err;
+  const big = ok && cat.poster(d?.art ?? d?.p ?? t.p, 780);
+  if (first?.src) return <div class="art"><img class="cover" src={first.src} alt={t.ti} decoding="sync" />{big && <img class={ready ? 'cover big-art on' : 'cover big-art'} src={big} alt="" onLoad={() => setReady(true)} />}</div>;
+  if (!ok && !first) return <div class="art" />;
+  return <div class="art"><Cover t={{ ...t, p: d?.art ?? d?.p ?? t.p }} w={780} eager /></div>;
 }
 
 function Circle({ t }) {
@@ -152,13 +156,13 @@ export function TitleView({ t }) {
         <header class="float"><button onClick={back} aria-label="Fermer"><Icon n="croix" s={20} /></button></header>
         <div class="first">
           <Art d={d} t={t} err={err} />
-          <h1>{x.ti}</h1>
+          <div class="txt"><h1 class={x.ti.length > 20 ? 'long' : undefined}>{x.ti}</h1>
           <p class="soft">{x.y}{d?.dirs.slice(0, 2).map((p, i) => <span key={p.i}>{i ? ', ' : x.y ? ' · ' : ''}<Person p={p} /></span>)}</p>
           {len && <p class="len">{len}</p>}
           {d?.vote && <Public v={d.vote} />}
           {d?.genres.length > 0 && <ul class="tags">{d.genres.slice(0, 3).map((g, i) => <li key={g}><button aria-label={`Explorer : ${g}`} onClick={() => exploreGenre(x, g, d.g[i])}>{g}</button></li>)}</ul>}
           <Actions t={x} onSeen={() => setReview(true)} />
-          <Review t={x} open={review} onToggle={() => setReview(!review)} />
+          <Review t={x} open={review} onToggle={() => setReview(!review)} /></div>
         </div>
         <div class="rest">
       {err && <div class="empty"><h2>Hors ligne</h2><button class="ghost" onClick={retry}>Réessayer</button></div>}

@@ -78,10 +78,10 @@ assert.equal(await front(B), 'Film 0'); await wait(600);
 const box = await (await B.$('.card:not(.under)')).boundingBox(), x = box.x + box.width / 2, y = box.y + 150;
 await B.mouse.move(x, y); await B.mouse.down(); await B.mouse.move(x + 60, y, { steps: 4 }); await B.mouse.move(x + 150, y, { steps: 4 }); await B.mouse.up(); await wait(400);
 await A.tapText('Match', 'nav button'); await A.tapText('Swiper avec Bea'); await A.waitForSelector('.card h2'); assert.equal(await front(A), 'Film 0');
-await A.click('.votes .no'); await wait(200); assert.notEqual(await front(A), 'Film 0'); await A.click('.votes .undo'); await wait(200); assert.equal(await front(A), 'Film 0');
+await A.click('.votes .no'); await wait(350); assert.notEqual(await front(A), 'Film 0'); await A.click('.votes .undo'); await wait(200); assert.equal(await front(A), 'Film 0');
 await A.click('.votes .yes'); await A.see('un match'); await B.see('un match'); await A.tapText('Continuer');
 // Tout passer : le titre vu par Ana ne doit jamais sortir, et la file s'arrête proprement.
-const seen = []; while (await A.$('.card:not(.under) h2')) { seen.push(await front(A)); await A.click('.votes .yes'); await wait(120); if (seen.length > 20) throw new Error('titres en double'); }
+const seen = []; while (await A.$('.card:not(.under) h2')) { seen.push(await front(A)); await A.click('.votes .yes'); await wait(260); if (seen.length > 20) throw new Error('titres en double'); }
 assert.ok(!seen.includes('Film 5'), 'titre déjà vu proposé'); assert.equal(new Set(seen).size, seen.length); assert.equal(seen.length, 10); await A.see('tout passé');
 // Bea a quitté l'écran : le match suivant l'attend, signalé.
 await B.goBack(); await wait(200); await A.goBack(); await wait(200); await A.see('1 match');

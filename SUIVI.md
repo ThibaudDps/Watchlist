@@ -1,7 +1,7 @@
 # Suivi
 
 ## État
-v0.14.2 en ligne. Explorer, Match, Recos, Biblio, fiche complète, recherche par titre ou personne.
+v0.15.0 en ligne. Explorer, Match, Recos, Biblio, fiche complète, recherche par titre ou personne.
 
 ## Décisions
 - Pas de compte : un prénom et un lien d'invitation, qui vaut mot de passe. Pas de notifications.
@@ -13,7 +13,10 @@ v0.14.2 en ligne. Explorer, Match, Recos, Biblio, fiche complète, recherche par
 - Recos : Pour toi (selon les goûts, dès 3 titres aimés), Reçues, Envoyées. Une reco non lue ouvre directement Reçues.
 - Supprimer une reco la masque, rien n'est effacé.
 
+- Style choisi par Thibaud (0.15.0) : police Archivo, titres larges, resserrés au-delà de 20 caractères sur la fiche ; trois écarts seulement, 8 / 16 / 32 ; un geste par icône ; l'affiche touchée devient la fiche. Essayées et écartées : Poppins, Sofia Sans Condensed, Urbanist.
+
 ## Contraintes
+- Transitions entre écrans (`src/motion.js`) : View Transitions. Sans elles, ou avec « moins d'animations », simple apparition. Un appui pendant le passage (un tiers de seconde) est ignoré.
 - Plateformes : TMDB sépare les offres (pub, chaînes Amazon), l'appli les regroupe par nom. La liste proposée est choisie à la main (`OFFERS` dans `src/lib/providers.js`). france.tv est mal couvert par TMDB.
 - TMDB ne donne pas la date d'arrivée sur une plateforme : « Nouveautés » = sorti récemment et déjà en streaming.
 - Sur iPhone, l'icône installée ne change pas toute seule.
@@ -24,4 +27,4 @@ v0.14.2 en ligne. Explorer, Match, Recos, Biblio, fiche complète, recherche par
 - Mot pour le groupe et date de visionnage sur la fiche.
 
 ## Prochaine étape
-Vérifier le rendu avec de vraies affiches et sur un vrai iPhone, puis juger la qualité des recos « Pour toi ».
+Vérifier la fluidité des transitions sur de vrais téléphones, puis juger la qualité des recos « Pour toi ».

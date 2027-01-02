@@ -22,6 +22,9 @@ export async function phone(ctx) {
     await h.evaluate((b) => { b.scrollIntoView({ block: 'center' }); b.click(); });
     await wait(150);
   };
+  // Un vrai appui est ignoré pendant le passage d'un écran à l'autre (un tiers de seconde).
+  const click = p.click.bind(p);
+  p.click = async (...a) => { await p.waitForFunction(() => !document.documentElement.dataset.vt); return click(...a); };
   p.see = (txt, ms = 8000) => p.waitForFunction((t) => document.body.innerText.includes(t), { timeout: ms }, txt).catch(() => { throw new Error(`pas affiché : ${txt}`); });
   return p;
 }

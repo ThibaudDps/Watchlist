@@ -34,7 +34,7 @@ await p.tapText('À voir', '.kinds button'); await p.tapText('Plateforme'); awai
 await p.tapText('À voir :', '.marks button'); await p.see('Aucun résultat'); await p.tapText('Annuler', '.toast button'); await wait(300); if ((await p.$$('main .tile')).length !== 1) throw new Error('annulation perdue'); await shot('9-biblio-filtre');
 await p.tapText('Match', 'nav button'); await p.see('1 nouveau'); await wait(200); await shot('10-match'); await overflow('match'); await p.tapText('Swiper avec Camille'); await p.waitForSelector('.card h2'); await wait(400); await shot('11-carte'); await overflow('carte');
 await p.click('.votes .no'); await wait(200); await p.click('.votes .undo'); await wait(200);
-for (let i = 0; i < 40 && !(await p.$('.match')); i++) { if (await p.$('.votes .yes:not(:disabled)')) await p.click('.votes .yes'); await wait(150); }
+for (let i = 0; i < 40 && !(await p.$('.match')); i++) { if (await p.$('.votes .yes:not(:disabled)')) await p.click('.votes .yes'); await wait(300); }
 await p.see('un match'); await wait(300); await shot('12-match'); await p.tapText('Voir les'); await wait(300); await shot('13-matchs');
 await p.tapText('Tirer au sort'); await p.see('Ce sera'); await p.tapText('Tous les matchs'); await wait(150);
 await p.goBack(); await wait(200); await p.tapText('Groupe et profil'); await wait(300); await p.tapText('Changer'); await p.tapText('Chat', '.ava button'); await wait(200); await shot('14-profil'); await p.evaluate(() => { document.querySelector('.sheet').scrollTop = 900; }); await wait(150); await shot('15-profil-bas'); await overflow('profil');

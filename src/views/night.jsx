@@ -4,6 +4,7 @@ import { GENRES, feed, playable } from '../lib/night.js';
 import { availability, brandStyle, openUrl } from '../lib/providers.js';
 import { Icon, Cover, Avatar, Empty, Tile, Where, Tabs, useLoad, kind } from '../ui.jsx';
 import { Filters, mf } from './tabs.jsx';
+import { fling } from '../motion.js';
 
 const names = (ids) => ids.map((i) => who(i).name).join(' et ');
 const plural = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
@@ -107,9 +108,9 @@ function Swipe({ d }) {
       : more.err ? <Empty title="Hors ligne"><button class="ghost" onClick={more.retry}>Réessayer</button></Empty>
         : more.end ? <Empty title="Tu as tout passé">Change de genre ou passe aux {film ? 'séries' : 'films'}.</Empty> : <div class="deck"><div class="card wait" /></div>}
     <div class="votes">
-      <button class="no" disabled={!top} onClick={() => go(top, false)} aria-label="Non"><Icon n="croix" s={30} /></button>
+      <button class="no" disabled={!top} onClick={() => fling(false, () => go(top, false))} aria-label="Non"><Icon n="croix" s={30} /></button>
       <button class="undo" disabled={!past.current.length} onClick={undo} aria-label="Revenir à la carte précédente"><Icon n="annuler" /></button>
-      <button class="yes" disabled={!top} onClick={() => go(top, true)} aria-label="Partant"><Icon n="coeur" s={30} /></button>
+      <button class="yes" disabled={!top} onClick={() => fling(true, () => go(top, true))} aria-label="Partant"><Icon n="coeur" s={30} /></button>
     </div>
   </>;
 }

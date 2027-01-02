@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { cat, open, me, myLib, say, setEntry, who } from './lib/store.js';
 import { LOGO } from './logo.js';
+import { slide } from './motion.js';
 import { LEVELS, level } from './lib/taste.js';
 import { AVATARS } from './avatars.jsx';
 import { availability, availabilityLabel, brandStyle } from './lib/providers.js';
@@ -27,9 +28,9 @@ const SOLID = {
   recos: 'M19.6 3.6 3.4 9.8l6.2 3.1zM20.6 4.6 11.2 14.4l3.1 6.2z',
   biblio: 'M7 3.6h10a1.6 1.6 0 0 1 1.6 1.6v15.2L12 15.9l-6.6 4.5V5.2A1.6 1.6 0 0 1 7 3.6z',
 };
-export const Solid = ({ n }) => <svg class="icon" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-linejoin="round" aria-hidden="true"><path d={SOLID[n]} /></svg>;
+export const Solid = ({ n }) => <svg data-n={n} class="icon" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-linejoin="round" aria-hidden="true"><path d={SOLID[n]} /></svg>;
 export const Icon = ({ n, s = 24 }) => (
-  <svg class={n === 'bof' ? 'icon flip' : 'icon'} width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={PATHS[n]} /></svg>
+  <svg data-n={n} class={n === 'bof' ? 'icon flip' : 'icon'} width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={PATHS[n]} /></svg>
 );
 /** Vu, en cours, à voir : en contour au repos, pleines une fois cochées. */
 const ON = {
@@ -38,8 +39,8 @@ const ON = {
   play: [PATHS.play, ''], coeur: [PATHS.coeur, ''], pouce: [PATHS.pouce, 'M7.5 11.6v7.8'], bof: [PATHS.pouce, 'M7.5 11.6v7.8'],
 };
 export const Toggle = ({ n, on, s = 24 }) => (!on ? <Icon n={n} s={s} /> : (
-  <svg class={n === 'bof' ? 'icon flip' : 'icon'} width={s} height={s} viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d={ON[n][0]} fill="currentColor" stroke="currentColor" /><path d={ON[n][1]} fill={ON[n][2] ? 'var(--hot-ink)' : 'none'} stroke="var(--hot-ink)" stroke-width={ON[n][2] ? 0 : 2} /></svg>
+  <svg data-n={n} class={n === 'bof' ? 'icon flip' : 'icon'} width={s} height={s} viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d={ON[n][0]} fill="currentColor" stroke="currentColor" /><path pathLength="1" d={ON[n][1]} fill={ON[n][2] ? 'var(--hot-ink)' : 'none'} stroke="var(--hot-ink)" stroke-width={ON[n][2] ? 0 : 2} /></svg>
 ));
 export const Star = ({ on }) => (
   <svg width="1em" height="1em" viewBox="0 0 24 24" class={on ? 'star on' : 'star'} aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z" /></svg>
@@ -111,8 +112,16 @@ export function Where({ d }) {
 }
 /** Onglets soulignés, le même sélecteur partout. items : [valeur, libellé, compteur?, compteur en jaune?] */
 export const Tabs = ({ items, value, onChange }) => (
-  <div class="kinds">{items.map(([k, n, c, hot]) => <button key={k} aria-pressed={value === k} onClick={() => onChange(k)}>{n}{c != null && <span class={hot ? 'hot' : ''}>{c}</span>}</button>)}</div>
+  <div class="kinds">{items.map(([k, n, c, hot]) => <button key={k} aria-pressed={value === k} onClick={() => { slide('sub', items.findIndex((i) => i[0] === value), items.findIndex((i) => i[0] === k)); onChange(k); }}>{n}{c != null && <span class={hot ? 'hot' : ''}>{c}</span>}</button>)}<Ink at={value} /></div>
 );
+/** Le trait jaune : glisse sous l'onglet choisi. */
+function Ink({ at }) {
+  const el = useRef();
+  const place = () => { const b = el.current?.parentNode.querySelector('[aria-pressed=true]'); if (b) { el.current.style.width = `${b.offsetWidth}px`; el.current.style.translate = `${b.offsetLeft}px`; } };
+  useLayoutEffect(place, [at]);
+  useEffect(() => { const ro = new ResizeObserver(place); [...el.current.parentNode.children].forEach((c) => c !== el.current && ro.observe(c)); return () => ro.disconnect(); }, []);
+  return <i class="ink" ref={el} />;
+}
 
 /** Logos des plateformes, les tiens d'abord. Chargés quand l'affiche approche de l'écran. */
 function Logos({ t, max }) {
