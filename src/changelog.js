@@ -1,6 +1,7 @@
 // À chaque mise en ligne : ajouter une version en haut, avec des lignes courtes et sans jargon.
 // La modale de mise à jour affiche toutes les lignes ajoutées depuis la version installée.
 export const CHANGELOG = [
+  { v: '0.19.1', items: ['Profil : « Mes autres applis » est maintenant en bas, avant les réglages'] },
   { v: '0.19.0', items: ['Ton profil mène à Readlist et Gamelist', 'Propose ton autre groupe aux tiens : ils le rejoignent en un appui, prénom déjà rempli'] },
   { v: '0.18.0', items: ['6 nouveaux avatars dans le style du logo', 'Ton initiale est en relief, comme la lettre du logo', 'Choisis un fond sombre ou en couleur'] },
   { v: '0.17.0', items: ['Recos : donne tes avis à la chaîne, en haut de « Pour toi »', 'Un titre noté laisse sa place au suivant, avec « Annuler » en cas d\'erreur'] },

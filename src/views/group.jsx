@@ -87,7 +87,6 @@ export function MeView() {
         </div>}
         <label class="field">Prénom<input id="mon-prenom" value={name} maxLength={20} onInput={(e) => setName(e.target.value)} onBlur={() => name.trim() && name !== m.name && saveMe({ name: name.trim() })} /></label>
       </section>
-      <OtherApps />
       <section class="abos"><h2><button aria-expanded={abos} onClick={() => setAbos(!abos)}>Mes abos{!abos && <span class="have" role="img" aria-label={mine.map((p) => p.n).join(', ') || 'Aucun'}>{mine.slice(0, 5).map((p) => <Logo key={p.n} p={p} />)}{mine.length > 5 && <small>+{mine.length - 5}</small>}</span>}<Icon n="bas" /></button></h2>
         {abos && <p class="chips">{[...(plats ?? []), ...mine.filter((x) => !plats?.some((p) => same(x, p)))].map((p) => <button key={p.n} class="chip" aria-pressed={has(p)} onClick={() => saveMe({ plat: has(p) ? mine.filter((x) => !same(x, p)) : [...mine, p] })}><Logo p={p} />{cleanName(p.n)}</button>)}</p>}
         {abos && err && <p class="soft">Liste complète au retour du réseau</p>}</section>
@@ -97,6 +96,7 @@ export function MeView() {
         {!DEMO && <><button class="big" onClick={invite}>Inviter</button>
           {sure ? <div class="leave" role="alert"><p>Quitter sur ce téléphone ? Tes listes restent dans le groupe. Il faudra le lien d'invitation pour revenir.</p><button class="ghost" onClick={() => setSure(false)}>Rester</button><button class="ghost bad" onClick={leave}>Quitter</button></div>
             : <button class="ghost bad" onClick={() => setSure(true)}>Quitter le groupe</button>}</>}</section>
+      <OtherApps />
       {!DEMO && <details class="fold"><summary>Réglages<Icon n="bas" /></summary>
         <label class="field">Clé TMDB<input id="k-tmdb" value={keys.tmdb} autocomplete="off" onInput={(e) => setKeys({ ...keys, tmdb: e.target.value })} /></label>
         <button class="ghost" onClick={() => { saveGroup({ tmdb: keys.tmdb.trim() }); say('Enregistré'); }}>Enregistrer</button>
