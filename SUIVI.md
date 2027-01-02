@@ -1,7 +1,7 @@
 # Suivi
 
 ## État
-v0.15.2 en ligne. Explorer, Match, Recos, Biblio, fiche complète, recherche par titre ou personne.
+v0.16.0 en ligne. Explorer, Match, Recos, Biblio, fiche complète, recherche par titre ou personne.
 
 ## Décisions
 - Pas de compte : un prénom et un lien d'invitation, qui vaut mot de passe. Pas de notifications.
@@ -11,6 +11,7 @@ v0.15.2 en ligne. Explorer, Match, Recos, Biblio, fiche complète, recherche par
 - Match : une session permanente par duo, sans fin. Les « oui » des anciennes sessions sont repris.
 - Avis en trois niveaux : pas pour moi, aimé, adoré. Les anciennes étoiles restent enregistrées.
 - Recos : Pour toi (selon les goûts, dès 3 titres aimés), Reçues, Envoyées. Une reco non lue ouvre directement Reçues.
+- Nom du groupe : tout membre peut le changer, dans l'écran compte ; il change pour tous.
 - Supprimer une reco la masque, rien n'est effacé.
 
 - Style choisi par Thibaud (0.15.0) : police Archivo, titres larges, resserrés au-delà de 20 caractères sur la fiche ; trois écarts seulement, 8 / 16 / 32 ; un geste par icône ; l'affiche touchée devient la fiche. Essayées et écartées : Poppins, Sofia Sans Condensed, Urbanist.

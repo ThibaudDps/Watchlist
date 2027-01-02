@@ -16,6 +16,7 @@ const PATHS = {
   carteplus: 'M19 10V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M17.5 14v7M14 17.5h7',
   dos: 'M15 5l-7 7 7 7', bas: 'M7 10l5 5 5-5', croix: 'M6 6l12 12M18 6 6 18', coche: 'M5 12.5 10 17.5 19.5 7',
   annuler: 'M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10h-4', plus: 'M12 5v14M5 12h14', lien: 'M8 16 17 7M9 7h8v8', play: 'M8 5.5v13l10.5-6.5z',
+  modif: 'M4 20l1-4.2L16.2 4.6a1.7 1.7 0 0 1 2.4 0l.8.8a1.7 1.7 0 0 1 0 2.4L8.2 19zM14 6.8l3.2 3.2',
   des: 'M5 5h14v14H5zM9 9h.01M15 15h.01M12 12h.01M15 9h.01M9 15h.01',
 };
 PATHS.coeur = PATHS.match;

@@ -56,7 +56,13 @@ const link = A.url(); assert.match(link, /#g=[A-Za-z0-9]{22}$/); step('groupe cr
 await B.goto(URL0); await B.tapText('invitation'); await B.type('#code', link); await B.tapText('Rejoindre');
 await B.see('Ana'); await B.type('#prenom', 'Bea'); await B.tapText('Entrer'); await A.tapText('Match', 'nav button'); await A.waitForSelector('.duo .ghost'); step('invitation collée, membre synchronisé');
 
-await A.tapText('Groupe et profil'); await A.tapText('Netflix'); await A.tapText('Changer'); await A.tapText('Robot'); await B.waitForSelector('.duo .avatar svg, .avatar svg', { timeout: 3000 }).catch(() => {}); await A.goBack(); await wait(200);
+await A.tapText('Groupe et profil'); await A.tapText('Netflix'); await A.tapText('Changer', '.face'); await A.tapText('Robot'); await B.waitForSelector('.duo .avatar svg, .avatar svg', { timeout: 3000 }).catch(() => {}); 
+const gname = async (p, how, n) => { await p.tapText('Changer le nom du groupe'); assert.equal(await p.evaluate(() => document.activeElement.id), 'nom-groupe'); await p.keyboard.type(n); await how(); await wait(200); };
+await B.tapText('Groupe et profil'); await wait(400); const gap = () => A.$eval('.people', (e) => e.getBoundingClientRect().top - e.closest('section').getBoundingClientRect().top), y0 = await gap();
+await A.tapText('Changer le nom du groupe'); assert.equal(await gap(), y0, 'la liste a bougé'); await A.evaluate(() => document.activeElement.blur()); await wait(150);
+await gname(A, () => A.keyboard.press('Enter'), 'Les cinéphiles'); await B.see('Les cinéphiles'); await gname(A, () => A.keyboard.press('Enter'), '   '); await A.see('Les cinéphiles');
+await gname(B, () => B.goBack(), 'Canapé club'); await A.see('Canapé club'); step('nom du groupe : changé par chacun, vide refusé, rien ne bouge');
+await A.goBack(); await wait(200);
 await A.tapText('Explorer', 'nav button'); await A.see('Nouveautés'); await A.tapText('Voir plus'); await A.tapText('Film 0', '.open'); await A.see('Paul Voix'); await A.tapText('Détails'); await A.see('12 février 2020'); await A.see('12 ans et plus'); await A.see('Corée du Sud'); await A.see('Compo'); await A.see('Saga Test'); await A.see('ton abo'); await A.see('Regarder sur Netflix'); assert.match(await A.$eval('.watch a.big', (a) => a.href), /netflix\.com/); assert.equal(await A.$eval('.watch a.ghost', (a) => a.href), 'https://www.youtube.com/watch?v=abc'); await A.see('AlloCiné'); await A.see('Anne Doublure');
 await A.tapText('Jean Test', '.cast button'); await A.waitForSelector('.who'); await A.see('Derrière la caméra'); assert.equal((await A.$$('.layer:not([inert]) .tile .open')).length, 3); await A.tapText('Derrière la caméra'); await A.waitForSelector('.layer:not([inert]) [aria-label^="Film 4"]'); await A.goBack(); await wait(200); await A.see('Paul Voix');
 step('fiche : voix, dates, équipe, saga, plateforme, liens');

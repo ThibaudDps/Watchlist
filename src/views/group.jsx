@@ -1,5 +1,5 @@
 import { cleanName } from '../lib/providers.js';
-import { useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { DEMO, cat, group, gid, me, members, addMe, saveMe, saveGroup, createGroup, join, leave, back, say } from '../lib/store.js';
 import { AVATARS } from '../avatars.jsx';
 import { Icon, Avatar, Logo, useLoad, Mark } from '../ui.jsx';
@@ -48,6 +48,16 @@ export function WhoAreYou() {
   );
 }
 
+/** Nom du groupe et son crayon. Le champ prend la même place : rien ne bouge. Enregistré en validant, en quittant le champ ou en fermant l'écran ; vide, l'ancien revient. */
+function GroupName() {
+  const [on, setOn] = useState(false), box = useRef(), draft = useRef(null), name = group.value.name;
+  const done = () => { const n = draft.current?.trim(); draft.current = null; if (n && n !== group.value?.name) { saveGroup({ name: n }); say('Nom du groupe changé'); } };
+  useLayoutEffect(() => { if (on) { box.current.focus(); box.current.select(); } }, [on]);
+  useEffect(() => done, []);
+  return on
+    ? <form class="gname" onSubmit={(e) => { e.preventDefault(); box.current.blur(); }}><input ref={box} id="nom-groupe" aria-label="Nom du groupe" defaultValue={name} maxLength={30} autocomplete="off" enterkeyhint="done" onInput={(e) => { draft.current = e.target.value; }} onBlur={() => { done(); setOn(false); }} /><button aria-label="Enregistrer le nom"><Icon n="coche" s={20} /></button></form>
+    : <button class="gname" aria-label={`Changer le nom du groupe : ${name}`} onClick={() => setOn(true)}><span>{name}</span><Icon n="modif" s={18} /></button>;
+}
 export function MeView() {
   const [plats, err] = useLoad(cat.platforms, []);
   const [name, setName] = useState(me.value.name), [keys, setKeys] = useState({ tmdb: group.value.tmdb ?? '' }), [sure, setSure] = useState(false), [faces, setFaces] = useState(false);
@@ -69,7 +79,7 @@ export function MeView() {
         {abos && <p class="chips">{[...(plats ?? []), ...mine.filter((x) => !plats?.some((p) => same(x, p)))].map((p) => <button key={p.n} class="chip" aria-pressed={has(p)} onClick={() => saveMe({ plat: has(p) ? mine.filter((x) => !same(x, p)) : [...mine, p] })}><Logo p={p} />{cleanName(p.n)}</button>)}</p>}
         {abos && err && <p class="soft">Liste complète au retour du réseau</p>}</section>
       <section><h2>Mon groupe</h2>
-        <p class="soft">{group.value.name}</p>
+        <GroupName />
         <ul class="people">{members.value.map((x) => <li key={x.id}><Avatar m={x} /><b>{x.name}</b>{x.id === m.id && <span class="soft">toi</span>}</li>)}</ul>
         {!DEMO && <><button class="big" onClick={invite}>Inviter</button>
           {sure ? <div class="leave" role="alert"><p>Quitter sur ce téléphone ? Tes listes restent dans le groupe. Il faudra le lien d'invitation pour revenir.</p><button class="ghost" onClick={() => setSure(false)}>Rester</button><button class="ghost bad" onClick={leave}>Quitter</button></div>

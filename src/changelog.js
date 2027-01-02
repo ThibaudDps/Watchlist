@@ -1,6 +1,7 @@
 // À chaque mise en ligne : ajouter une version en haut, avec des lignes courtes et sans jargon.
 // La modale de mise à jour affiche toutes les lignes ajoutées depuis la version installée.
 export const CHANGELOG = [
+  { v: '0.16.0', items: ['Change le nom du groupe dans ton compte : il change pour tout le monde'] },
   { v: '0.15.2', items: ['Le nom est aligné avec le logo'] },
   { v: '0.15.1', items: ['Nouveau logo : une télé avec un W'] },
   { v: '0.15.0', items: ['Nouvelle police, plus affirmée, et espacements réguliers partout', 'L\'affiche touchée s\'agrandit pour devenir la fiche', 'Les icônes et les onglets réagissent quand tu les touches'] },
