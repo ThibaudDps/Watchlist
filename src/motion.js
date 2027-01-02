@@ -1,7 +1,7 @@
 // Mouvement : gestes des icônes, glissement des onglets, passage d'un écran à l'autre.
 // Tout est décoratif : sans View Transitions, ou si le téléphone demande moins d'animations, l'écran change d'un coup.
 const root = document.documentElement;
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const top = () => [...document.querySelectorAll('.layer')].at(-1);
 if (!document.startViewTransition) root.classList.add('plain'); // simple apparition à la place
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));

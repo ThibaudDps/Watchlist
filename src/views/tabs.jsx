@@ -4,7 +4,8 @@ import { cat, open, back, inbox, unread, sent, dropReco, meId, me, who, myLib, s
 import { availability } from '../lib/providers.js';
 import { ENOUGH, because, level, liked, taste } from '../lib/taste.js';
 import { GENRES, genresFor } from '../lib/night.js';
-import { Face, Portrait, Icon, Tile, Slide, Avatar, Cover, RateInput, Verdict, Empty, Where, Tabs, useLoad, ago, kind } from '../ui.jsx';
+import { Review } from './review.jsx';
+import { Face, Portrait, Icon, Tile, Slide, Avatar, Verdict, Empty, Where, Tabs, useLoad, ago, kind } from '../ui.jsx';
 
 const show = (t) => open({ v: 'title', t });
 
@@ -191,29 +192,26 @@ function Reco({ r }) {
     </li>
   );
 }
-/** Titres vus sans avis : un appui suffit. */
-const ToRate = ({ list }) => <ul class="to-rate">{list.map((e) => <li key={e.t.k}><button class="mini" aria-label={e.t.ti} onClick={() => show(e.t)}><Cover t={e.t} w={185} /></button><div><b>{e.t.ti}</b><RateInput r={0} onRate={(r) => setEntry(e.t, { r })} /></div></li>)}</ul>;
 function TasteRecos() {
   const lib = myLib.value, seeds = liked(lib), [max, setMax] = useState(12);
-  const blank = Object.values(lib).filter((e) => e.s === 'seen' && !e.r).sort((a, b) => b.at - a.at).slice(0, 10);
+  const blank = Object.values(lib).some((e) => e.s === 'seen' && !e.r);
   const missing = ENOUGH - seeds.length;
   // Calculé à l'ouverture et à chaque nouvel avis : cocher « À voir » ne fait pas disparaître la carte sous le doigt.
-  const [list, err, retry] = useLoad(async () => {
+  const [fresh, err, retry] = useLoad(async () => {
     if (missing > 0) return null;
     const got = await Promise.allSettled(seeds.map((e) => cat.similar(e.t.k)));
     if (got.every((g) => g.status === 'rejected')) throw got[0].reason;
     return taste(seeds, got.map((g) => g.value), (k) => lib[k]);
   }, [seeds.map((e) => e.t.k + level(e.r)).join()]);
-  if (missing > 0) return <>
-    <Empty title={`Encore ${missing} titre${missing > 1 ? 's' : ''} aimé${missing > 1 ? 's' : ''}`}>{blank.length ? 'Dis ce que tu as pensé de ceux-ci.' : <><span>Marque des titres vus, puis donne ton avis.</span><button class="ghost" onClick={() => goTab('explorer')}>Explorer</button></>}</Empty>
-    {blank.length > 0 && <ToRate list={blank} />}</>;
-  if (err) return <Oops err={err} retry={retry} />;
+  // Pendant le calcul, les recos d'avant restent affichées : la page ne se vide pas à chaque avis.
+  const kept = useRef(null); kept.current = missing > 0 ? null : fresh ?? kept.current; const list = kept.current;
+  if (missing > 0) return <Empty title={`Encore ${missing} titre${missing > 1 ? 's' : ''} aimé${missing > 1 ? 's' : ''}`}>{blank ? 'Donne ton avis juste au-dessus.' : <><span>Marque des titres vus, puis donne ton avis.</span><button class="ghost" onClick={() => goTab('explorer')}>Explorer</button></>}</Empty>;
+  if (err && !list) return <Oops err={err} retry={retry} />;
   if (!list) return <div class="grid">{Array(6).fill(0).map((_, i) => <span class="tile wait" key={i} />)}</div>;
   return <>
     {list.length ? <ul class="recos">{list.slice(0, max).map(({ t, why }) => <li class="reco" key={t.k}><Tile t={t} onClick={() => show(t)} />
       <div><h3><button onClick={() => show(t)}>{t.ti}</button></h3><p class="soft">{[kind(t), t.y].filter(Boolean).join(', ')}</p><p class="why">{because(why)}</p></div></li>)}</ul> : <Empty title="Rien de nouveau" />}
-    {list.length > max && <button class="more" onClick={() => setMax(max + 12)}>Voir plus</button>}
-    {blank.length > 0 && <details class="fold"><summary>Donner d'autres avis<Icon n="bas" /></summary><ToRate list={blank} /></details>}</>;
+    {list.length > max && <button class="more" onClick={() => setMax(max + 12)}>Voir plus</button>}</>;
 }
 export function Recos() {
   // Une reco pas encore ouverte passe avant : on arrive directement dessus.
@@ -222,7 +220,7 @@ export function Recos() {
     <main>
       <h1>Recos</h1>
       <Tabs items={[['app', 'Pour toi'], ['in', 'Reçues', unread.value || null, true], ['out', 'Envoyées']]} value={side} onChange={(k) => { last.value = k; setSide(k); }} />
-      {side === 'app' ? <TasteRecos /> : list.length ? <ul class="recos" key={side}>{list.map((r) => <Reco key={r.id} r={r} />)}</ul>
+      {side === 'app' ? <><Review first={liked(myLib.value).length < ENOUGH} /><TasteRecos /></> : list.length ? <ul class="recos" key={side}>{list.map((r) => <Reco key={r.id} r={r} />)}</ul>
         : <Empty title={side === 'in' ? 'Aucune reco reçue' : 'Rien envoyé'}></Empty>}
     </main>
   );

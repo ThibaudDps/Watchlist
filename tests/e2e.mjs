@@ -111,11 +111,25 @@ step('mise à jour : message, bascule, nouveautés, identité conservée');
 
 // Avis en trois niveaux, puis recos par goût à partir de trois titres aimés.
 await A.tapText('Recos', 'nav button'); await A.tapText('Pour toi', '.kinds button'); await A.see('Encore 3 titres aimés');
-await A.tapText("J'ai adoré", '.to-rate button'); await A.see('Encore 2 titres aimés'); await A.see('Marque des titres vus');
-await A.tapText('Explorer', 'nav button'); await A.waitForSelector('.grid .tile .open'); for (const f of ['Film 8', 'Film 9']) { await A.tapText(`Vu : ${f}`, '.grid button'); await wait(150); }
-await A.tapText('Recos', 'nav button'); await A.screenshot({ path: '/tmp/s/avis.png' }); await A.tapText("J'ai aimé", '.to-rate button'); await A.tapText("J'ai aimé", '.to-rate button'); await A.see('Parce que tu as');
-const ideas = await A.$$eval('.reco h3', (l) => l.map((h) => h.textContent)); assert.ok(ideas.length && !ideas.some((x) => ['Film 5', 'Film 8', 'Film 9'].includes(x)), 'reco déjà vue');
-step('avis en trois niveaux, recos par goût');
+await A.waitForSelector('.views[open] .rate'); await A.tapText("J'ai adoré", '.to-rate button'); await A.see('Encore 2 titres aimés'); await A.see('Marque des titres vus'); await A.see('Tout est noté');
+await A.tapText('Explorer', 'nav button'); await A.waitForSelector('.grid .tile .open'); const more = await A.$$eval('.grid [aria-label^="Vu : "][aria-pressed=false]', (l) => l.slice(0, 7).map((b) => { b.click(); return b.ariaLabel.slice(5); })); assert.equal(more.length, 7); await wait(300);
+await A.tapText('Recos', 'nav button'); await A.waitForSelector('.views[open] .rate'); await wait(300);
+{
+  const queue = () => A.$$eval('.queue li>div>b', (l) => l.map((e) => e.textContent)), rateAt = (i) => A.evaluate((n) => document.querySelectorAll('.queue .rate')[n].lastElementChild.click(), i), box = () => A.$eval('.queue', (e) => e.offsetHeight);
+  const were = await queue(), tall = await box(); assert.equal(were.length, 5); assert.ok(await A.$('.queue.more-below'));
+  // Image par image : la carte suivante monte sans jamais revenir en arrière.
+  const path = A.evaluate(() => new Promise((ok) => { const li = document.querySelectorAll('.queue li')[1], l = [], t = performance.now(); const f = () => { l.push(li.getBoundingClientRect().y); performance.now() - t < 1500 ? requestAnimationFrame(f) : ok(l); }; f(); }));
+  await rateAt(0); const ys = await path; assert.ok(ys.every((y, i) => !i || y <= ys[i - 1] + 0.5), 'la liste a sauté'); assert.ok(ys.at(-1) < ys[0] - 50);
+  assert.deepEqual((await queue()).slice(0, 4), were.slice(1)); assert.equal((await queue()).length, 5);
+  await rateAt(0); await A.see('Parce que tu as');
+  // Un avis de plus : les recos restent affichées et à leur place pendant le nouveau calcul.
+  const spot = A.evaluate(() => new Promise((ok) => { const l = [], t = performance.now(); const f = () => { l.push(document.querySelector('.recos')?.getBoundingClientRect().y ?? null); performance.now() - t < 1500 ? requestAnimationFrame(f) : ok([...new Set(l)]); }; f(); }));
+  await wait(50); const left = (await queue()).length; await rateAt(1); assert.equal((await spot).length, 1, 'les recos ont bougé'); assert.ok(left >= 3);
+  const now = await queue(); await A.tapText('Annuler', '.toast button'); await wait(300); assert.equal((await queue()).length, Math.min(5, now.length + 1)); assert.equal(await box(), tall);
+  await A.screenshot({ path: '/tmp/s/avis.png' });
+}
+const ideas = await A.$$eval('.reco h3', (l) => l.map((h) => h.textContent)); assert.ok(ideas.length && !ideas.some((x) => ['Film 5', ...more].includes(x)), 'reco déjà vue');
+step('avis à la chaîne : la suivante prend la place, annuler, recos sans saut');
 
 // Une session d'avant 0.7 : ses « oui » rejoignent le duo.
 {
